@@ -115,6 +115,7 @@
       "properties": {
         "style": { "type": "string", "enum": ["text", "button"], "default": "text" },
         "button_width": { "type": "integer", "minimum": 80, "maximum": 764, "description": "Minimum button width in pixels." },
+        "gap": { "type": "integer", "minimum": 0, "maximum": 64, "default": 0, "description": "Horizontal space between links or buttons in pixels; 0 keeps the default separator." },
         "items": { "$ref": "#/definitions/urls" }
       }
     },

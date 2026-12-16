@@ -9,6 +9,7 @@ style = "divider"
 [modules.container.modules.links]
 style = "button"
 button_width = 186
+gap = 8
 [modules.container.modules.links.items]
 "All My Projects" = "https://github.com/ClemCa?tab=repositories"
 "My Portfolio" = "https://clementcatorc.com"
@@ -30,9 +31,9 @@ repos = [
   "ClemToken",
   "ClemSSH",
   "ClemWin",
+  "mouse-drift",
   "FunTS",
-  "ClemToken-Highlighter",
-  "mouse-drift"
+  "ClemToken-Highlighter"
 ]
 
 [[modules]]

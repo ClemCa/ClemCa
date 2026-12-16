@@ -36,12 +36,12 @@ markdown = "*The first commit of each session counts as 30 minutes.*"
 | --- | --- |
 | `markdown` | GitHub-flavored Markdown, including multiline strings |
 | `projects` | Repository cards with configurable columns, width and gap |
-| `links` | Text links or themed buttons |
+| `links` | Text links or themed buttons with optional spacing |
 | `container` | Nested modules with left, center or right alignment |
 | `details` | Collapsible Markdown with a summary |
 | `activity` | Monthly coding estimates; set the session break and optional width |
 
-`spacing` controls the gap before a module: `normal` starts a paragraph, `tight` inserts a line break and `inline` inserts a space. The `width` of projects and activity is either pixels or `full`, `half`, `third` or `quarter` of the available column. The projects `gap` sets the horizontal space between cards in pixels and defaults to 6, matching GitHub’s row rhythm. The activity `break` is the session cutoff in minutes.
+`spacing` controls the gap before a module: `normal` starts a paragraph, `tight` inserts a line break and `inline` inserts a space. The `width` of projects and activity is either pixels or `full`, `half`, `third` or `quarter` of the available column. `gap` sets the horizontal space between elements in pixels; 0 in links keeps the default dot or space separator. The activity `break` is the session cutoff in minutes.
 
 ## Local preview
 

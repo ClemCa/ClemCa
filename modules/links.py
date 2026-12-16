@@ -12,31 +12,35 @@ TYPE = "links"
 class Links(TypedDict):
     style: NotRequired[Literal["text", "button"]]
     button_width: NotRequired[int]
+    gap: NotRequired[int]
     items: dict[str, str]
 
 
 Value = Links | dict[str, str]
 
 
-def options(value: Value) -> tuple[str, dict[str, str], int]:
+def options(value: Value) -> tuple[str, dict[str, str], int, int]:
     if not isinstance(value, dict):
         raise ValueError("Expected a table of links.")
-    width = 0
+    width = gap = 0
     if isinstance(value.get("items"), dict):
         style = value.get("style", "text")
-        if set(value) - {"items", "style", "button_width"} or style not in ("text", "button"):
-            raise ValueError('Expected items, optional button_width and style "text" or "button".')
+        if set(value) - {"items", "style", "button_width", "gap"} or style not in ("text", "button"):
+            raise ValueError('Expected items, optional button_width, gap and style "text" or "button".')
         if "button_width" in value:
             width = value["button_width"]
             if type(width) is not int or not 80 <= width <= 764:
                 raise ValueError("button_width must be between 80 and 764 pixels.")
+        gap = value.get("gap", 0)
+        if type(gap) is not int or not 0 <= gap <= 64:
+            raise ValueError("gap must be an integer from 0 to 64 pixels.")
         value = value["items"]
     else:
         style = "text"
     if not all(label.strip() and isinstance(url, str) and url.startswith(("https://", "http://"))
                for label, url in value.items()):
         raise ValueError("Expected labels mapped to HTTP or HTTPS URLs.")
-    return style, value, width
+    return style, value, width, gap
 
 
 def button_id(label: str, width: int) -> str:
@@ -45,9 +49,11 @@ def button_id(label: str, width: int) -> str:
 
 
 def render(value: Value) -> str:
-    style, items, width = options(value)
+    style, items, width, gap = options(value)
+    separator = f'<img width="{gap}" height="1" src="{ASSETS}/buttons/spacer.svg">' if gap else ""
     if style == "text":
-        return " · ".join(f'<a href="{escape(url)}">{escape(label)}</a>' for label, url in items.items())
+        links = [f'<a href="{escape(url)}">{escape(label)}</a>' for label, url in items.items()]
+        return (separator or " · ").join(links)
     buttons = []
     for label, url in items.items():
         src = f"{ASSETS}/buttons/{button_id(label, width)}"
@@ -56,7 +62,7 @@ def render(value: Value) -> str:
             f'<source media="(prefers-color-scheme: dark)" srcset="{src}-dark.svg">'
             f'<img src="{src}-light.svg" alt="{escape(label)}"></picture></a>'
         )
-    return " ".join(buttons)
+    return (separator or " ").join(buttons)
 
 
 def button(label: str, theme: str, width: int) -> str:
@@ -76,8 +82,10 @@ def button(label: str, theme: str, width: int) -> str:
 def generate_assets(groups: list[Value], worktree: Path) -> None:
     folder = worktree / "buttons"
     generated = set()
+    spaced = False
     for group in groups:
-        style, items, width = options(group)
+        style, items, width, gap = options(group)
+        spaced = spaced or gap > 0
         if style != "button":
             continue
         folder.mkdir(exist_ok=True)
@@ -86,6 +94,13 @@ def generate_assets(groups: list[Value], worktree: Path) -> None:
                 path = folder / f"{button_id(label, width)}-{theme}.svg"
                 path.write_text(button(label, theme, width), encoding="utf-8", newline="\n")
                 generated.add(path)
+    spacer = folder / "spacer.svg"
+    if spaced:
+        folder.mkdir(exist_ok=True)
+        spacer.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>\n', encoding="utf-8", newline="\n")
+        generated.add(spacer)
     for path in folder.glob("*-*.svg"):
         if path not in generated:
             path.unlink()
+    if not spaced:
+        spacer.unlink(missing_ok=True)
