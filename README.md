@@ -2,6 +2,8 @@
 
 <a href="https://github.com/ClemCa?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="https://github.com/ClemCa/ClemCa/raw/refs/heads/generated/buttons/25fcb6eddd335000-186-dark.svg"><img src="https://github.com/ClemCa/ClemCa/raw/refs/heads/generated/buttons/25fcb6eddd335000-186-light.svg" alt="All My Projects"></picture></a> <a href="https://clementcatorc.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://github.com/ClemCa/ClemCa/raw/refs/heads/generated/buttons/8464378c348862fa-186-dark.svg"><img src="https://github.com/ClemCa/ClemCa/raw/refs/heads/generated/buttons/8464378c348862fa-186-light.svg" alt="My Portfolio"></picture></a> <a href="https://clemcastuff.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://github.com/ClemCa/ClemCa/raw/refs/heads/generated/buttons/70537b4854262b94-186-dark.svg"><img src="https://github.com/ClemCa/ClemCa/raw/refs/heads/generated/buttons/70537b4854262b94-186-light.svg" alt="Visit ClemCastuff"></picture></a> <a href="https://nuvahe.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://github.com/ClemCa/ClemCa/raw/refs/heads/generated/buttons/01878e344097160d-186-dark.svg"><img src="https://github.com/ClemCa/ClemCa/raw/refs/heads/generated/buttons/01878e344097160d-186-light.svg" alt="Visit Nuv&#x27;ahe"></picture></a>
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://github.com/ClemCa/ClemCa/raw/refs/heads/generated/divider-dark.svg"><img src="https://github.com/ClemCa/ClemCa/raw/refs/heads/generated/divider-light.svg" alt=""></picture>
+
 </div>
 
 ### What I’ve been tinkering with
