@@ -25,6 +25,7 @@
             "required": ["modules"],
             "properties": {
               "align": { "type": "string", "enum": ["left", "center", "right"], "default": "left" },
+              "style": { "type": "string", "enum": ["plain", "divider", "panel", "quote"], "default": "plain" },
               "modules": { "$ref": "#/properties/modules" }
             }
           },

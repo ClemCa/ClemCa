@@ -3,6 +3,7 @@
 [[modules]]
 [modules.container]
 align = "center"
+style = "divider"
 
 [[modules.container.modules]]
 [modules.container.modules.links]
