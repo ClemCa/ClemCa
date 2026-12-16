@@ -5,23 +5,44 @@ on:
     - cron: '17 6 * * 1'
   push:
     branches: [main]
-    paths: [projects.py]
+    paths: [projects.py, projects.json, .github/workflows/cards.yml]
+
+concurrency: profile-cards
 
 permissions:
   contents: write
 
 jobs:
   refresh:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 projects.py
-        env:
-          GH_TOKEN: ${{ github.token }}
-      - run: |
+        with:
+          ref: main
+      - name: Check out the independent card branch
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add README.md cards
+          if git ls-remote --exit-code origin refs/heads/generated; then
+            git fetch --depth=1 origin refs/heads/generated:refs/heads/generated
+            git worktree add "$RUNNER_TEMP/generated" generated
+          else
+            git worktree add --orphan -b generated "$RUNNER_TEMP/generated"
+          fi
+      - run: python3 projects.py "$RUNNER_TEMP/generated"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Publish changed cards
+        run: |
+          cd "$RUNNER_TEMP/generated"
+          git add -A
           git diff --cached --quiet && exit 0
           git commit -m "Refresh project cards"
-          git push
+          git push origin HEAD:generated
+      - name: Update the profile only when links change
+        run: |
+          git add README.md
+          git diff --cached --quiet && exit 0
+          git commit -m "Update selected projects"
+          git push origin HEAD:main
