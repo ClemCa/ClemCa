@@ -6,12 +6,32 @@ import subprocess
 from html import escape
 from pathlib import Path
 from textwrap import wrap
+from typing import NamedTuple, NotRequired, TypedDict
 
 from .shared import ASSETS, OWNER, THEMES
 
 TYPE = "projects"
-Value = list[str]
 CARD_URL = f"{ASSETS}/cards"
+
+
+class Grid(TypedDict):
+    repos: list[str]
+    columns: NotRequired[int]
+    width: NotRequired[int]
+
+
+Value = Grid | list[str]
+
+
+class Tile(NamedTuple):
+    name: str
+    columns: int
+    rows: int
+    index: int
+
+    @property
+    def filename(self) -> str:
+        return f"{self.name}-{self.columns}x{self.rows}-{self.index}"
 
 
 def repositories(names: list[str]) -> dict:
@@ -35,8 +55,10 @@ def repositories(names: list[str]) -> dict:
     return repos
 
 
-def card(repo: dict, description: str, theme: str) -> str:
+def card(repo: dict, tile: Tile, theme: str) -> str:
     bg, border, text, muted, pink, tint = THEMES[theme]
+    description = repo["description"] or ""
+    row, column = divmod(tile.index, tile.columns)
     name = escape(repo["name"])
     lang = repo["primaryLanguage"] or {}
     license_id = (repo["licenseInfo"] or {}).get("spdxId")
@@ -64,7 +86,8 @@ def card(repo: dict, description: str, theme: str) -> str:
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="400" height="152" viewBox="0 0 400 152">
   <title>{name}{' — ' + escape(description) if description else ''}</title>
   <defs>
-    <radialGradient id="tint" cx="100%" cy="0%" r="52%">
+    <radialGradient id="tint" cx=".5" cy=".5" r=".62"
+        gradientTransform="matrix({tile.columns} 0 0 {tile.rows} {-column} {-row})">
       <stop stop-color="{tint}"/><stop offset="1" stop-color="{bg}"/>
     </radialGradient>
   </defs>
@@ -86,35 +109,55 @@ def card(repo: dict, description: str, theme: str) -> str:
 """
 
 
-def render(names: Value) -> str:
+def layout(value: Value) -> tuple[int, list[Tile]]:
+    grid = {"repos": value} if isinstance(value, list) else value
+    if not isinstance(grid, dict) or set(grid) - {"repos", "columns", "width"}:
+        raise ValueError("Expected repos, columns and width.")
+    names = grid.get("repos")
+    columns = grid.get("columns", 2)
+    width = grid.get("width", 764)
+    if type(columns) is not int or not 1 <= columns <= 6:
+        raise ValueError("columns must be an integer from 1 to 6.")
+    if type(width) is not int or not 240 <= width <= 1600:
+        raise ValueError("width must be an integer from 240 to 1600 pixels.")
     if not isinstance(names, list) or not all(
         isinstance(name, str) and re.fullmatch(r"[a-zA-Z0-9_.-]+", name) for name in names
     ):
         raise ValueError("Expected a list of repository names.")
     if len(set(map(str.lower, names))) != len(names):
         raise ValueError("Duplicate repository in this group.")
-    links = [
-        f'<a href="https://github.com/{OWNER}/{name}"><picture>'
-        f'<source media="(prefers-color-scheme: dark)" srcset="{CARD_URL}/{name}-dark.svg">'
-        f'<img width="380" src="{CARD_URL}/{name}-light.svg" alt="{escape(name)}"></picture></a>'
-        for name in names
-    ]
-    return '<p align="left">\n' + "\n".join(links) + "\n</p>" if links else ""
+    rows = (len(names) + columns - 1) // columns
+    card_width = (width - 4 * (columns - 1)) // columns
+    return card_width, [Tile(name, columns, rows, i) for i, name in enumerate(names)]
+
+
+def render(value: Value) -> str:
+    width, tiles = layout(value)
+    links = []
+    for tile in tiles:
+        url = f"{CARD_URL}/{tile.filename}"
+        if tile.index:
+            links.append("<br>\n" if tile.index % tile.columns == 0 else "\n")
+        links.append(
+            f'<a href="https://github.com/{OWNER}/{tile.name}"><picture>'
+            f'<source media="(prefers-color-scheme: dark)" srcset="{url}-dark.svg">'
+            f'<img width="{width}" src="{url}-light.svg" alt="{escape(tile.name)}"></picture></a>'
+        )
+    return '<p align="left">\n' + "".join(links) + "\n</p>" if links else ""
 
 
 def generate_assets(groups: list[Value], worktree: Path) -> None:
     # Fetch each repository once, even when it appears in multiple grids.
-    names = list(dict.fromkeys(name for group in groups for name in group))
+    tiles = dict.fromkeys(tile for group in groups for tile in layout(group)[1])
+    names = list(dict.fromkeys(tile.name for tile in tiles))
     cards = worktree / "cards"
     repos = repositories(names) if names else {}
     cards.mkdir(exist_ok=True)
     generated = set()
-    for name in names:
-        repo = repos[name]
-        description = repo["description"] or ""
+    for tile in tiles:
         for theme in THEMES:
-            path = cards / f"{name}-{theme}.svg"
-            path.write_text(card(repo, description, theme), encoding="utf-8", newline="\n")
+            path = cards / f"{tile.filename}-{theme}.svg"
+            path.write_text(card(repos[tile.name], tile, theme), encoding="utf-8", newline="\n")
             generated.add(path)
     for path in cards.glob("*-*.svg"):
         if path not in generated and path.stem.rsplit("-", 1)[-1] in THEMES:

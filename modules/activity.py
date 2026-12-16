@@ -1,6 +1,7 @@
-"""Estimate session spans from authored commits on public default branches."""
+"""Estimate session spans from authored commits on accessible default branches."""
 
 import json
+import os
 import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -21,29 +22,58 @@ def render(value: Value) -> str:
         f"<details><summary>How I estimate coding time</summary>\n\n"
         f"I count 30 minutes for the first commit, then add the time between commits up to {value} minutes apart, "
         "even across projects. Longer breaks start a new session. A lone commit counts as 30 minutes. "
-        "This uses my non-merge commits on public default branches, in UTC. "
+        "I use non-merge commits on default branches, in UTC. Each interval goes to the project "
+        "I committed to at the end of it. Private activity appears only as monthly totals. "
         "It’s an estimate: some work goes uncommitted and some gaps include breaks.\n\n</details>"
     )
 
 
-def query(document: str, **variables) -> dict:
+def query(document: str, *, private=False, **variables) -> dict:
     payload = json.dumps({"query": document, "variables": variables})
-    result = subprocess.check_output(["gh", "api", "graphql", "--input", "-"], input=payload.encode())
+    env = os.environ.copy()
+    token = env.pop("ACTIVITY_TOKEN", None)
+    if private:
+        env["GH_TOKEN"] = token
+    result = subprocess.check_output(["gh", "api", "graphql", "--input", "-"], input=payload.encode(), env=env)
     return json.loads(result)["data"]
 
 
-def commits(start: datetime, end: datetime) -> list[datetime]:
+def private_repos(start: datetime):
+    # Contributions can omit private work entirely, even for the signed-in user.
+    cursor = None
+    while True:
+        viewer = query("""
+          query($cursor:String) {
+            viewer { login repositories(first:100, after:$cursor, privacy:PRIVATE) {
+              nodes { id pushedAt }
+              pageInfo { endCursor hasNextPage }
+            } }
+          }""", private=True, cursor=cursor)["viewer"]
+        if viewer["login"] != OWNER:
+            raise ValueError("ACTIVITY_TOKEN must belong to the profile owner.")
+        page = viewer["repositories"]
+        for repo in page["nodes"]:
+            if repo["pushedAt"] and datetime.fromisoformat(repo["pushedAt"]) >= start:
+                yield repo["id"]
+        if not page["pageInfo"]["hasNextPage"]:
+            break
+        cursor = page["pageInfo"]["endCursor"]
+
+
+def commits(start: datetime, end: datetime) -> list[tuple[datetime, bool]]:
     user = query("""
       query($login:String!, $start:DateTime!, $end:DateTime!) {
         user(login:$login) { id contributionsCollection(from:$start,to:$end) {
           commitContributionsByRepository(maxRepositories:100) { repository { id isPrivate } }
         } }
       }""", login=OWNER, start=start.isoformat(), end=end.isoformat())["user"]
+    repos = {entry["repository"]["id"]: False
+             for entry in user["contributionsCollection"]["commitContributionsByRepository"]
+             if not entry["repository"]["isPrivate"]}
+    if os.getenv("ACTIVITY_TOKEN"):
+        repos.update(dict.fromkeys(private_repos(start), True))
     dates = {}
-    for entry in user["contributionsCollection"]["commitContributionsByRepository"]:
-        repo = entry["repository"]
-        if repo["isPrivate"]:
-            continue
+    for repo, private in repos.items():
         cursor = None
         while True:
             node = query("""
@@ -54,24 +84,26 @@ def commits(start: datetime, end: datetime) -> list[datetime]:
                     pageInfo { endCursor hasNextPage }
                   }
                 } } } } }
-              }""", repo=repo["id"], user=user["id"], since=start.isoformat(), cursor=cursor)["node"]
-            if not node or node["isPrivate"] or not node["defaultBranchRef"]:
+              }""", private=private, repo=repo, user=user["id"], since=start.isoformat(), cursor=cursor)["node"]
+            if not node or node["isPrivate"] != private or not node["defaultBranchRef"]:
                 break
             history = node["defaultBranchRef"]["target"]["history"]
             for commit in history["nodes"]:
                 date = datetime.fromisoformat(commit["authoredDate"]).astimezone(timezone.utc)
                 if start <= date <= end and commit["parents"]["totalCount"] < 2:
-                    dates[commit["oid"]] = date
+                    # Public history wins if the same commit also exists in a private fork.
+                    dates.setdefault(commit["oid"], (date, private))
             if not history["pageInfo"]["hasNextPage"]:
                 break
             cursor = history["pageInfo"]["endCursor"]
     return sorted(dates.values())
 
 
-def monthly(dates: list[datetime], months: list[datetime], gap: int) -> list[float]:
-    hours = [0.0] * 12
+def monthly(dates: list[tuple[datetime, bool]], months: list[datetime], gap: int) -> tuple[list[float], list[float]]:
+    public_hours, private_hours = [0.0] * 12, [0.0] * 12
     previous = None
-    for date in dates:
+    for date, private in dates:
+        hours = private_hours if private else public_hours
         start = previous
         previous = date
         if date < months[0]:
@@ -85,11 +117,16 @@ def monthly(dates: list[datetime], months: list[datetime], gap: int) -> list[flo
                 hours[i - 1] += (months[i] - start).total_seconds() / 3600
             start = months[i]
         hours[i] += (date - start).total_seconds() / 3600
-    return hours
+    return public_hours, private_hours
 
 
-def chart(months: list[datetime], hours: list[float], theme: str) -> str:
+def chart(months: list[datetime], public: list[float], private: list[float], theme: str) -> str:
     bg, border, text, muted, pink, _ = THEMES[theme]
+    purple = "#ae9aff" if theme == "dark" else "#7051ba"
+    hours = [a + b for a, b in zip(public, private)]
+    legend = f'<circle cx="365" cy="33" r="5" fill="{pink}"/><text x="376" y="38">Public · {sum(public):.1f}h</text>'
+    if os.getenv("ACTIVITY_TOKEN"):
+        legend += f'<circle cx="505" cy="33" r="5" fill="{purple}"/><text x="516" y="38">Private · {sum(private):.1f}h</text>'
     period = f"{months[0]:%b %Y} – {months[-1]:%b %Y}"
     bars = []
     for i, (month, value) in enumerate(zip(months, hours)):
@@ -98,8 +135,11 @@ def chart(months: list[datetime], hours: list[float], theme: str) -> str:
         if value:
             label = f"{value:.1f}".removesuffix(".0") if value >= .05 else "&lt;0.1"
             bars.append(f'<text x="{x}" y="{172-height}" fill="{text}">{label}h</text>')
+        split = height * public[i] / value if value else 0
         bars.append(f'<rect x="{x-17}" y="{181-height}" width="34" height="{height}" rx="3" '
-                    f'fill="{pink if value else border}"/>')
+                    f'fill="{purple if private[i] else pink if value else border}"/>')
+        if public[i] and private[i]:
+            bars.append(f'<rect x="{x-17}" y="{181-split:.2f}" width="34" height="{split:.2f}" fill="{pink}"/>')
         bars.append(f'<text x="{x}" y="202">{month:%b}</text>')
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="764" height="222" viewBox="0 0 764 222">
   <title>Estimated coding time · {period} · {sum(hours):.1f} hours</title>
@@ -107,6 +147,7 @@ def chart(months: list[datetime], hours: list[float], theme: str) -> str:
   <g font-family="Segoe UI, Helvetica, Arial, sans-serif" fill="{muted}" font-size="13">
     <text x="22" y="30" fill="{text}" font-size="17" font-weight="600">At the keyboard</text>
     <text x="22" y="51">Estimated coding hours · {period}</text>
+    {legend}
     <text x="742" y="38" text-anchor="end" fill="{pink}" font-size="23" font-weight="600">{sum(hours):.1f}h</text>
     <g text-anchor="middle">{''.join(bars)}</g>
   </g>
@@ -125,10 +166,10 @@ def generate_assets(values: list[Value], worktree: Path) -> None:
         dates = commits(months[0] - timedelta(minutes=max(values)), now)
         folder.mkdir(exist_ok=True)
         for gap in set(values):
-            hours = monthly(dates, months, gap)
+            public, private = monthly(dates, months, gap)
             for theme in THEMES:
                 path = folder / f"{gap}-{theme}.svg"
-                path.write_text(chart(months, hours, theme), encoding="utf-8", newline="\n")
+                path.write_text(chart(months, public, private, theme), encoding="utf-8", newline="\n")
                 generated.add(path)
     for path in folder.glob("[0-9]*-*.svg"):
         if path not in generated:

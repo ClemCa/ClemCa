@@ -14,10 +14,14 @@ permissions:
 
 jobs:
   refresh:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'ClemCa/ClemCa' &&
+      github.ref == 'refs/heads/main' &&
+      contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name)
+    environment: profile-activity
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: main
       - name: Check out the independent card branch
@@ -33,6 +37,7 @@ jobs:
       - run: python3 profile_builder.py "$RUNNER_TEMP/generated"
         env:
           GH_TOKEN: ${{ github.token }}
+          ACTIVITY_TOKEN: ${{ secrets.ACTIVITY_TOKEN }}
       - name: Publish changed cards
         run: |
           cd "$RUNNER_TEMP/generated"
