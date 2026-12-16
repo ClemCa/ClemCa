@@ -65,3 +65,13 @@ The chart uses non-merge commits on default branches. Each session starts with
 30 minutes. Subsequent intervals count toward the repository of the later commit,
 even when switching between public and private projects. Only monthly totals
 appear in the chart.
+
+The configured gap is the fallback session cutoff. Longer gaps are bridged only
+when estimated work exceeds half the entire gap since the last commit across
+all projects. Calibration uses at least five same-project intervals of 2 minutes
+up to the cutoff, with no intervening project switch. Samples within 45 days are
+weighted by temporal proximity (14-day half-life); inferred bridges never train
+the estimator. It uses a weighted median of minutes per changed line, capped at
+four times the typical sample duration and 180 minutes. Empty changes, missing
+file counts, and bulk commits over 2,000 lines or 40 files fall back to the cutoff.
+Commit size is only a rough proxy, not a measurement of hours worked.

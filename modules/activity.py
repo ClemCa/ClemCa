@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .shared import ASSETS, OWNER, THEMES
+from .activity_sessions import Commit, bridges
 
 TYPE = "activity"
 Value = int
@@ -54,7 +55,7 @@ def private_repos(start: datetime):
         cursor = page["pageInfo"]["endCursor"]
 
 
-def commits(start: datetime, end: datetime) -> list[tuple[datetime, bool]]:
+def commits(start: datetime, end: datetime) -> list[Commit]:
     user = query("""
       query($login:String!, $start:DateTime!, $end:DateTime!) {
         user(login:$login) { id contributionsCollection(from:$start,to:$end) {
@@ -74,7 +75,7 @@ def commits(start: datetime, end: datetime) -> list[tuple[datetime, bool]]:
               query($repo:ID!, $user:ID!, $since:GitTimestamp!, $cursor:String) {
                 node(id:$repo) { ... on Repository { isPrivate defaultBranchRef { target { ... on Commit {
                   history(first:100, after:$cursor, author:{id:$user}, since:$since) {
-                    nodes { oid authoredDate parents { totalCount } }
+                     nodes { oid authoredDate additions deletions changedFilesIfAvailable parents { totalCount } }
                     pageInfo { endCursor hasNextPage }
                   }
                 } } } } }
@@ -86,31 +87,36 @@ def commits(start: datetime, end: datetime) -> list[tuple[datetime, bool]]:
                 date = datetime.fromisoformat(commit["authoredDate"]).astimezone(timezone.utc)
                 if start <= date <= end and commit["parents"]["totalCount"] < 2:
                     # Public history wins if the same commit also exists in a private fork.
-                    dates.setdefault(commit["oid"], (date, private))
+                    dates.setdefault(commit["oid"], Commit(
+                        date, private, repo, commit["additions"] + commit["deletions"],
+                        commit["changedFilesIfAvailable"],
+                    ))
             if not history["pageInfo"]["hasNextPage"]:
                 break
             cursor = history["pageInfo"]["endCursor"]
     return sorted(dates.values())
 
 
-def monthly(dates: list[tuple[datetime, bool]], months: list[datetime], gap: int) -> tuple[list[float], list[float]]:
+def monthly(dates: list[Commit], months: list[datetime], gap: int, *, infer: bool = True) -> tuple[list[float], list[float]]:
     public_hours, private_hours = [0.0] * 12, [0.0] * 12
+    joined = bridges(dates, gap) if infer else set()
     previous = None
-    for date, private in dates:
+    for index, commit in enumerate(dates):
+        date, private = commit.date, commit.private
         hours = private_hours if private else public_hours
         start = previous
         previous = date
         if date < months[0]:
             continue
         i = (date.month - months[0].month) % 12
-        if start is None or date - start > timedelta(minutes=gap):
+        if start is None or (date - start > timedelta(minutes=gap) and index not in joined):
             hours[i] += 0.5
             continue
-        if start < months[i]:
-            if i:
-                hours[i - 1] += (months[i] - start).total_seconds() / 3600
-            start = months[i]
-        hours[i] += (date - start).total_seconds() / 3600
+        start = max(start, months[0])
+        for month_index, month in enumerate(months):
+            end = months[month_index + 1] if month_index < 11 else date
+            seconds = (min(date, end) - max(start, month)).total_seconds()
+            hours[month_index] += max(0, seconds) / 3600
     return public_hours, private_hours
 
 
@@ -157,7 +163,8 @@ def generate_assets(values: list[Value], worktree: Path) -> None:
         months = [now.replace(day=1, hour=0, minute=0, second=0)]
         for _ in range(11):
             months.insert(0, (months[0] - timedelta(days=1)).replace(day=1))
-        dates = commits(months[0] - timedelta(minutes=max(values)), now)
+        # A capped 180-minute estimate can only bridge gaps shorter than six hours.
+        dates = commits(months[0] - timedelta(minutes=max(360, *values)), now)
         folder.mkdir(exist_ok=True)
         for gap in set(values):
             public, private = monthly(dates, months, gap)

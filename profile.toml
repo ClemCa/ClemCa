@@ -39,4 +39,4 @@ activity = 90
 
 [[modules]]
 spacing = "tight"
-markdown = "*The first commit in every session counts as 30 minutes. Sessions break after 90 minutes of inactivity.*"
+markdown = "*The first commit in every session counts as 30 minutes. Gaps over 90 minutes start a new session unless nearby commits in the same project suggest enough work to bridge the gap.*"
