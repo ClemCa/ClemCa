@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="400" height="152" viewBox="0 0 400 152">
   <title>FunTS</title>
   <defs>
-    <radialGradient id="tint" cx="100%" cy="0%" r="52%">
+    <radialGradient id="tint" cx=".5" cy=".5" r=".62"
+        gradientTransform="matrix(2 0 0 3 0 -2)">
       <stop stop-color="#301b2c"/><stop offset="1" stop-color="#0d1117"/>
     </radialGradient>
   </defs>

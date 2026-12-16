@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="400" height="152" viewBox="0 0 400 152">
-  <title>ClemToken-Highlighter — Highlighting &amp; editor integration for writing ClemToken grammars</title>
+  <title>ClemSSH — Simple SSH client wrapper</title>
   <defs>
-    <radialGradient id="tint" cx="100%" cy="0%" r="52%">
+    <radialGradient id="tint" cx=".5" cy=".5" r=".62"
+        gradientTransform="matrix(2 0 0 3 0 -1)">
       <stop stop-color="#301b2c"/><stop offset="1" stop-color="#0d1117"/>
     </radialGradient>
   </defs>
@@ -11,12 +12,11 @@
     <path d="M7 14v4l1.5-1 1.5 1v-4" fill="#ff91c6" stroke="none"/>
   </g>
   <g font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#c9d1d9">
-    <text x="42" y="32" fill="#ff91c6" font-size="16" font-weight="600">ClemToken-Highlighter</text>
-    <text x="17" y="59">Highlighting &amp; editor integration for writing</text>
-    <text x="17" y="77">ClemToken grammars</text>
+    <text x="42" y="32" fill="#ff91c6" font-size="16" font-weight="600">ClemSSH</text>
+    <text x="17" y="59">Simple SSH client wrapper</text>
     <g font-size="12" fill="#9198a1">
-      <circle cx="23" cy="119" r="5.5" fill="#3178c6" opacity="1"/>
-      <text x="35" y="123">TypeScript</text>
+      <circle cx="23" cy="119" r="5.5" fill="#7355dd" opacity="1"/>
+      <text x="35" y="123">C#</text>
       
       <text x="382" y="123" text-anchor="end">GLWTS</text>
     </g>
