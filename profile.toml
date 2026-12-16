@@ -17,13 +17,14 @@ button_width = 186
 
 [[modules]]
 markdown = '''
-### What I’ve been tinkering with
+### Some projects
 '''
 
 [[modules]]
 [modules.projects]
 columns = 2
 width = "full"
+gap = 12
 repos = [
   "world.execute-me-",
   "ClemToken",
@@ -35,8 +36,9 @@ repos = [
 ]
 
 [[modules]]
-# Maximum minutes between commits in the same coding session.
-activity = 90
+[modules.activity]
+break = 90
+width = "full"
 
 [[modules]]
 spacing = "tight"

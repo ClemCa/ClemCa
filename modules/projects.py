@@ -8,7 +8,7 @@ from pathlib import Path
 from textwrap import wrap
 from typing import NamedTuple, NotRequired, TypedDict
 
-from .shared import ASSETS, OWNER, THEMES
+from .shared import ASSETS, OWNER, THEMES, width_share
 
 TYPE = "projects"
 CARD_URL = f"{ASSETS}/cards"
@@ -18,13 +18,10 @@ class Grid(TypedDict):
     repos: list[str]
     columns: NotRequired[int]
     width: NotRequired[int | str]
+    gap: NotRequired[int]
 
 
 Value = Grid | list[str]
-
-# Named widths are percentages of the available column, not a guessed pixel width.
-FRACTIONS = {"full": 100, "half": 50, "third": 100 / 3, "quarter": 25}
-GAP = 1.5  # Percentage points reserved for whitespace between inline cards.
 
 
 class Tile(NamedTuple):
@@ -36,6 +33,12 @@ class Tile(NamedTuple):
     @property
     def filename(self) -> str:
         return f"{self.name}-{self.columns}x{self.rows}-{self.index}"
+
+
+class Layout(NamedTuple):
+    width: int | str
+    gap: int
+    tiles: list[Tile]
 
 
 def repositories(names: list[str]) -> dict:
@@ -113,23 +116,19 @@ def card(repo: dict, tile: Tile, theme: str) -> str:
 """
 
 
-def layout(value: Value) -> tuple[int | str, list[Tile]]:
+def layout(value: Value) -> Layout:
     grid = {"repos": value} if isinstance(value, list) else value
-    if not isinstance(grid, dict) or set(grid) - {"repos", "columns", "width"}:
-        raise ValueError("Expected repos, columns and width.")
+    if not isinstance(grid, dict) or set(grid) - {"repos", "columns", "width", "gap"}:
+        raise ValueError("Expected repos, columns, width and gap.")
     names = grid.get("repos")
     columns = grid.get("columns", 2)
     width = grid.get("width", 764)
+    gap = grid.get("gap", 6)
     if type(columns) is not int or not 1 <= columns <= 6:
         raise ValueError("columns must be an integer from 1 to 6.")
-    if isinstance(width, str):
-        if width not in FRACTIONS:
-            raise ValueError(f"width must be pixels or one of: {', '.join(FRACTIONS)}.")
-        card_width: int | str = f"{(FRACTIONS[width] - GAP * (columns - 1)) / columns:.2f}%"
-    elif type(width) is int and 240 <= width <= 1600:
-        card_width = (width - 4 * (columns - 1)) // columns
-    else:
-        raise ValueError("width must be an integer from 240 to 1600 pixels or a named fraction.")
+    if type(gap) is not int or not 0 <= gap <= 64:
+        raise ValueError("gap must be an integer from 0 to 64 pixels.")
+    card_width = width_share(width, columns, gap)
     if not isinstance(names, list) or not all(
         isinstance(name, str) and re.fullmatch(r"[a-zA-Z0-9_.-]+", name) for name in names
     ):
@@ -137,31 +136,38 @@ def layout(value: Value) -> tuple[int | str, list[Tile]]:
     if len(set(map(str.lower, names))) != len(names):
         raise ValueError("Duplicate repository in this group.")
     rows = (len(names) + columns - 1) // columns
-    return card_width, [Tile(name, columns, rows, i) for i, name in enumerate(names)]
+    return Layout(card_width, gap, [Tile(name, columns, rows, i) for i, name in enumerate(names)])
 
 
 def render(value: Value) -> str:
-    width, tiles = layout(value)
+    grid = layout(value)
     links = []
-    for tile in tiles:
+    for tile in grid.tiles:
         url = f"{CARD_URL}/{tile.filename}"
         if tile.index:
-            links.append("<br>\n" if tile.index % tile.columns == 0 else "\n")
+            if tile.index % tile.columns == 0:
+                links.append("<br>\n")
+            elif grid.gap:
+                links.append(f'<img width="{grid.gap}" height="1" src="{CARD_URL}/spacer.svg">')
         links.append(
             f'<a href="https://github.com/{OWNER}/{tile.name}"><picture>'
             f'<source media="(prefers-color-scheme: dark)" srcset="{url}-dark.svg">'
-            f'<img width="{width}" src="{url}-light.svg" alt="{escape(tile.name)}"></picture></a>'
+            f'<img width="{grid.width}" src="{url}-light.svg" alt="{escape(tile.name)}"></picture></a>'
         )
     return '<p align="left">\n' + "".join(links) + "\n</p>" if links else ""
 
 
 def generate_assets(groups: list[Value], worktree: Path) -> None:
     # Fetch each repository once, even when it appears in multiple grids.
-    tiles = dict.fromkeys(tile for group in groups for tile in layout(group)[1])
+    tiles = dict.fromkeys(tile for group in groups for tile in layout(group).tiles)
     names = list(dict.fromkeys(tile.name for tile in tiles))
     cards = worktree / "cards"
     repos = repositories(names) if names else {}
     cards.mkdir(exist_ok=True)
+    if tiles:
+        (cards / "spacer.svg").write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>\n', encoding="utf-8", newline="\n"
+        )
     generated = set()
     for tile in tiles:
         for theme in THEMES:

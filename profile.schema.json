@@ -38,8 +38,12 @@
             ]
           },
           "activity": {
-            "description": "Maximum minutes between commits in a coding session.",
-            "type": "integer", "minimum": 1, "maximum": 1440, "default": 90
+            "description": "Coding activity chart: a session break or its options.",
+            "oneOf": [
+              { "type": "integer", "minimum": 1, "maximum": 1440 },
+              { "$ref": "#/definitions/activity_options" }
+            ],
+            "default": 90
           },
           "details": {
             "description": "A collapsible Markdown section.",
@@ -77,15 +81,26 @@
       "additionalProperties": false,
       "properties": {
         "columns": { "type": "integer", "minimum": 1, "maximum": 6, "default": 2 },
-        "width": {
-          "description": "Total grid width in pixels, or a fraction of the readme width.",
-          "oneOf": [
-            { "type": "integer", "minimum": 240, "maximum": 1600 },
-            { "type": "string", "enum": ["full", "half", "third", "quarter"] }
-          ],
-          "default": 764
-        },
+        "width": { "$ref": "#/definitions/width" },
+        "gap": { "description": "Horizontal space between cards in pixels.", "type": "integer", "minimum": 0, "maximum": 64, "default": 6 },
         "repos": { "$ref": "#/definitions/repos" }
+      }
+    },
+    "width": {
+      "description": "Width in pixels, or a fraction of the available column.",
+      "oneOf": [
+        { "type": "integer", "minimum": 240, "maximum": 1600 },
+        { "type": "string", "enum": ["full", "half", "third", "quarter"] }
+      ],
+      "default": 764
+    },
+    "activity_options": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["break"],
+      "properties": {
+        "break": { "description": "Maximum minutes between commits in a session.", "type": "integer", "minimum": 1, "maximum": 1440, "default": 90 },
+        "width": { "$ref": "#/definitions/width" }
       }
     },
     "repos": {

@@ -21,23 +21,27 @@ The [schema](profile.schema.json) provides autocomplete in editors with TOML sch
 
 ```toml
 [[modules]]
-activity = 90
+[modules.activity]
+break = 90
+width = "full"
 
 [[modules]]
 spacing = "tight"
 markdown = "*The first commit of each session counts as 30 minutes.*"
 ```
 
+`activity = 90` remains shorthand for `[modules.activity] break = 90`.
+
 | Module | Content |
 | --- | --- |
 | `markdown` | GitHub-flavored Markdown, including multiline strings |
-| `projects` | Repository cards with configurable columns and grid width |
+| `projects` | Repository cards with configurable columns, width and gap |
 | `links` | Text links or themed buttons |
 | `container` | Nested modules with left, center or right alignment |
 | `details` | Collapsible Markdown with a summary |
-| `activity` | Monthly coding estimates; the value is the session gap in minutes |
+| `activity` | Monthly coding estimates; set the session break and optional width |
 
-`spacing` controls the gap before a module: `normal` starts a paragraph, `tight` inserts a line break and `inline` inserts a space. The projects `width` is either pixels or `full`, `half`, `third` or `quarter` of the available column; named widths scale with the page instead of assuming a fixed column size.
+`spacing` controls the gap before a module: `normal` starts a paragraph, `tight` inserts a line break and `inline` inserts a space. The `width` of projects and activity is either pixels or `full`, `half`, `third` or `quarter` of the available column. The projects `gap` sets the horizontal space between cards in pixels and defaults to 6, matching GitHub’s row rhythm. The activity `break` is the session cutoff in minutes.
 
 ## Local preview
 
@@ -66,7 +70,7 @@ The chart uses non-merge commits on default branches. Each session starts with
 even when switching between public and private projects. Only monthly totals
 appear in the chart.
 
-The configured gap is the fallback session cutoff. Longer gaps are bridged only
+The configured break is the fallback session cutoff. Longer gaps are bridged only
 when estimated work exceeds half the entire gap since the last commit across
 all projects. Calibration uses at least five same-project intervals of 2 minutes
 up to the cutoff, with no intervening project switch. Samples within 45 days are

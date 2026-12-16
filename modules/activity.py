@@ -5,21 +5,38 @@ import os
 import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import NotRequired, TypedDict
 
-from .shared import ASSETS, OWNER, THEMES
+from .shared import ASSETS, OWNER, THEMES, width_share
 from .activity_sessions import Commit, bridges
 
 TYPE = "activity"
-Value = int
+
+
+Chart = TypedDict("Chart", {"break": int, "width": NotRequired[int | str]})
+
+
+Value = int | Chart
+
+
+def options(value: Value) -> tuple[int, int | str]:
+    if isinstance(value, dict):
+        if set(value) - {"break", "width"} or "break" not in value:
+            raise ValueError("Expected break and optional width.")
+        cutoff, width = value["break"], value.get("width", 764)
+    else:
+        cutoff, width = value, 764
+    if type(cutoff) is not int or not 1 <= cutoff <= 1440:
+        raise ValueError("Expected a session break in minutes (1–1440).")
+    return cutoff, width
 
 
 def render(value: Value) -> str:
-    if type(value) is not int or not 1 <= value <= 1440:
-        raise ValueError("Expected a session gap in minutes (1–1440).")
-    url = f"{ASSETS}/activity/{value}"
+    cutoff, width = options(value)
+    url = f"{ASSETS}/activity/{cutoff}"
     return (
         f'<picture><source media="(prefers-color-scheme: dark)" srcset="{url}-dark.svg">'
-        f'<img width="764" src="{url}-light.svg" alt="Estimated coding hours by month"></picture>'
+        f'<img width="{width_share(width)}" src="{url}-light.svg" alt="Estimated coding hours by month"></picture>'
     )
 
 
@@ -97,9 +114,9 @@ def commits(start: datetime, end: datetime) -> list[Commit]:
     return sorted(dates.values())
 
 
-def monthly(dates: list[Commit], months: list[datetime], gap: int, *, infer: bool = True) -> tuple[list[float], list[float]]:
+def monthly(dates: list[Commit], months: list[datetime], cutoff: int, *, infer: bool = True) -> tuple[list[float], list[float]]:
     public_hours, private_hours = [0.0] * 12, [0.0] * 12
-    joined = bridges(dates, gap) if infer else set()
+    joined = bridges(dates, cutoff) if infer else set()
     previous = None
     for index, commit in enumerate(dates):
         date, private = commit.date, commit.private
@@ -109,7 +126,7 @@ def monthly(dates: list[Commit], months: list[datetime], gap: int, *, infer: boo
         if date < months[0]:
             continue
         i = (date.month - months[0].month) % 12
-        if start is None or (date - start > timedelta(minutes=gap) and index not in joined):
+        if start is None or (date - start > timedelta(minutes=cutoff) and index not in joined):
             hours[i] += 0.5
             continue
         start = max(start, months[0])
@@ -158,18 +175,19 @@ def chart(months: list[datetime], public: list[float], private: list[float], the
 def generate_assets(values: list[Value], worktree: Path) -> None:
     folder = worktree / "activity"
     generated = set()
-    if values:
+    cutoffs = {options(value)[0] for value in values}
+    if cutoffs:
         now = datetime.now(timezone.utc).replace(microsecond=0)
         months = [now.replace(day=1, hour=0, minute=0, second=0)]
         for _ in range(11):
             months.insert(0, (months[0] - timedelta(days=1)).replace(day=1))
         # A capped 180-minute estimate can only bridge gaps shorter than six hours.
-        dates = commits(months[0] - timedelta(minutes=max(360, *values)), now)
+        dates = commits(months[0] - timedelta(minutes=max(360, *cutoffs)), now)
         folder.mkdir(exist_ok=True)
-        for gap in set(values):
-            public, private = monthly(dates, months, gap)
+        for cutoff in cutoffs:
+            public, private = monthly(dates, months, cutoff)
             for theme in THEMES:
-                path = folder / f"{gap}-{theme}.svg"
+                path = folder / f"{cutoff}-{theme}.svg"
                 path.write_text(chart(months, public, private, theme), encoding="utf-8", newline="\n")
                 generated.add(path)
     for path in folder.glob("[0-9]*-*.svg"):
