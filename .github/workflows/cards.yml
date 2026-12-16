@@ -1,8 +1,6 @@
 name: Refresh profile
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '17 6 * * 1'
   push:
     branches: [main]
     paths: [profile_builder.py, profile.toml, 'modules/**', .github/workflows/cards.yml]
@@ -17,7 +15,7 @@ jobs:
     if: >-
       github.repository == 'ClemCa/ClemCa' &&
       github.ref == 'refs/heads/main' &&
-      contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name)
+      contains(fromJSON('["push","workflow_dispatch"]'), github.event_name)
     environment: profile-activity
     runs-on: ubuntu-latest
     steps:
@@ -28,26 +26,16 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git ls-remote --exit-code origin refs/heads/generated; then
-            git fetch --depth=1 origin refs/heads/generated:refs/heads/generated
-            git worktree add "$RUNNER_TEMP/generated" generated
-          else
-            git worktree add --orphan -b generated "$RUNNER_TEMP/generated"
-          fi
+          git fetch --depth=1 origin refs/heads/generated:refs/heads/generated
+          git worktree add "$RUNNER_TEMP/generated" generated
       - run: python3 profile_builder.py "$RUNNER_TEMP/generated" --publish
         env:
           GH_TOKEN: ${{ github.token }}
           ACTIVITY_TOKEN: ${{ secrets.ACTIVITY_TOKEN }}
-      - name: Publish changed cards
+      - name: Publish README and assets together
         run: |
           cd "$RUNNER_TEMP/generated"
           git add -A
           git diff --cached --quiet && exit 0
-          git commit -m "Refresh project cards"
+          git commit -m "Refresh profile"
           git push origin HEAD:generated
-      - name: Update the profile when its contents change
-        run: |
-          git add README.md
-          git diff --cached --quiet && exit 0
-          git commit -m "Update profile modules"
-          git push origin HEAD:main

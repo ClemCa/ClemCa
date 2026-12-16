@@ -77,7 +77,7 @@ def main() -> None:
         ["git", "-C", str(worktree), "branch", "--show-current"], text=True
     ).strip() != "generated":
         parser.error("Use a separate worktree on the generated branch.")
-    path = ROOT / ("README.md" if args.publish else "README.preview.md")
+    path = worktree / "README.md" if args.publish else ROOT / "README.preview.md"
     previous = path.read_text(encoding="utf-8") if path.exists() else ""
     try:
         with (ROOT / "profile.toml").open("rb") as config:
