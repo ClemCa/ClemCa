@@ -1,0 +1,14 @@
+### Selected projects
+
+<p align="left">
+<a href="https://github.com/ClemCa/world.execute-me-"><picture><source media="(prefers-color-scheme: dark)" srcset="cards/world.execute-me--dark.svg"><img width="380" src="cards/world.execute-me--light.svg" alt="world.execute-me-: A language for describing facts, deriving evidence and trying changes. Inspired by Mili."></picture></a>
+<a href="https://github.com/ClemCa/ClemToken"><picture><source media="(prefers-color-scheme: dark)" srcset="cards/ClemToken-dark.svg"><img width="380" src="cards/ClemToken-light.svg" alt="ClemToken: Grammar-driven parsing"></picture></a>
+<a href="https://github.com/ClemCa/ClemSSH"><picture><source media="(prefers-color-scheme: dark)" srcset="cards/ClemSSH-dark.svg"><img width="380" src="cards/ClemSSH-light.svg" alt="ClemSSH: Simple SSH client wrapper"></picture></a>
+<a href="https://github.com/ClemCa/ClemWin"><picture><source media="(prefers-color-scheme: dark)" srcset="cards/ClemWin-dark.svg"><img width="380" src="cards/ClemWin-light.svg" alt="ClemWin: Simple window manager for cool people"></picture></a>
+<a href="https://github.com/ClemCa/FunTS"><picture><source media="(prefers-color-scheme: dark)" srcset="cards/FunTS-dark.svg"><img width="380" src="cards/FunTS-light.svg" alt="FunTS: TypeScript server framework with typed routes, middleware and request batching."></picture></a>
+<a href="https://github.com/ClemCa/ClemToken-Highlighter"><picture><source media="(prefers-color-scheme: dark)" srcset="cards/ClemToken-Highlighter-dark.svg"><img width="380" src="cards/ClemToken-Highlighter-light.svg" alt="ClemToken-Highlighter: Highlighting &amp; editor integration for writing ClemToken grammars"></picture></a>
+<a href="https://github.com/ClemCa/mouse-drift"><picture><source media="(prefers-color-scheme: dark)" srcset="cards/mouse-drift-dark.svg"><img width="380" src="cards/mouse-drift-light.svg" alt="mouse-drift: Small utility to measure mouse drift."></picture></a>
+<a href="https://github.com/ClemCa/opencode-queue"><picture><source media="(prefers-color-scheme: dark)" srcset="cards/opencode-queue-dark.svg"><img width="380" src="cards/opencode-queue-light.svg" alt="opencode-queue: Queue OpenCode input until the current session is idle"></picture></a>
+<a href="https://github.com/ClemCa/python-prev"><picture><source media="(prefers-color-scheme: dark)" srcset="cards/python-prev-dark.svg"><img width="380" src="cards/python-prev-light.svg" alt="python-prev: VSCode Line Preview for Python"></picture></a>
+<a href="https://github.com/ClemCa/qwze-arrows"><picture><source media="(prefers-color-scheme: dark)" srcset="cards/qwze-arrows-dark.svg"><img width="380" src="cards/qwze-arrows-light.svg" alt="qwze-arrows: Arrow key shortcuts for QWERTY keyboards using an AZERTY layout."></picture></a>
+</p>
