@@ -23,7 +23,7 @@ markdown = '''
 [[modules]]
 [modules.projects]
 columns = 2
-width = 764 # Total width in pixels. Rows follow the repo list.
+width = "full"
 repos = [
   "world.execute-me-",
   "ClemToken",
@@ -31,6 +31,7 @@ repos = [
   "ClemWin",
   "FunTS",
   "ClemToken-Highlighter",
+  "mouse-drift"
 ]
 
 [[modules]]

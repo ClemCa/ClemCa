@@ -37,7 +37,7 @@ markdown = "*The first commit of each session counts as 30 minutes.*"
 | `details` | Collapsible Markdown with a summary |
 | `activity` | Monthly coding estimates; the value is the session gap in minutes |
 
-`spacing` controls the gap before a module: `normal` starts a paragraph, `tight` inserts a line break and `inline` inserts a space.
+`spacing` controls the gap before a module: `normal` starts a paragraph, `tight` inserts a line break and `inline` inserts a space. The projects `width` is either pixels or `full`, `half`, `third` or `quarter` of the available column; named widths scale with the page instead of assuming a fixed column size.
 
 ## Local preview
 

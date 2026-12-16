@@ -17,10 +17,14 @@ CARD_URL = f"{ASSETS}/cards"
 class Grid(TypedDict):
     repos: list[str]
     columns: NotRequired[int]
-    width: NotRequired[int]
+    width: NotRequired[int | str]
 
 
 Value = Grid | list[str]
+
+# Named widths are percentages of the available column, not a guessed pixel width.
+FRACTIONS = {"full": 100, "half": 50, "third": 100 / 3, "quarter": 25}
+GAP = 1.5  # Percentage points reserved for whitespace between inline cards.
 
 
 class Tile(NamedTuple):
@@ -109,7 +113,7 @@ def card(repo: dict, tile: Tile, theme: str) -> str:
 """
 
 
-def layout(value: Value) -> tuple[int, list[Tile]]:
+def layout(value: Value) -> tuple[int | str, list[Tile]]:
     grid = {"repos": value} if isinstance(value, list) else value
     if not isinstance(grid, dict) or set(grid) - {"repos", "columns", "width"}:
         raise ValueError("Expected repos, columns and width.")
@@ -118,8 +122,14 @@ def layout(value: Value) -> tuple[int, list[Tile]]:
     width = grid.get("width", 764)
     if type(columns) is not int or not 1 <= columns <= 6:
         raise ValueError("columns must be an integer from 1 to 6.")
-    if type(width) is not int or not 240 <= width <= 1600:
-        raise ValueError("width must be an integer from 240 to 1600 pixels.")
+    if isinstance(width, str):
+        if width not in FRACTIONS:
+            raise ValueError(f"width must be pixels or one of: {', '.join(FRACTIONS)}.")
+        card_width: int | str = f"{(FRACTIONS[width] - GAP * (columns - 1)) / columns:.2f}%"
+    elif type(width) is int and 240 <= width <= 1600:
+        card_width = (width - 4 * (columns - 1)) // columns
+    else:
+        raise ValueError("width must be an integer from 240 to 1600 pixels or a named fraction.")
     if not isinstance(names, list) or not all(
         isinstance(name, str) and re.fullmatch(r"[a-zA-Z0-9_.-]+", name) for name in names
     ):
@@ -127,7 +137,6 @@ def layout(value: Value) -> tuple[int, list[Tile]]:
     if len(set(map(str.lower, names))) != len(names):
         raise ValueError("Duplicate repository in this group.")
     rows = (len(names) + columns - 1) // columns
-    card_width = (width - 4 * (columns - 1)) // columns
     return card_width, [Tile(name, columns, rows, i) for i, name in enumerate(names)]
 
 
