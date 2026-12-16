@@ -18,13 +18,7 @@ def render(value: Value) -> str:
     url = f"{ASSETS}/activity/{value}"
     return (
         f'<picture><source media="(prefers-color-scheme: dark)" srcset="{url}-dark.svg">'
-        f'<img width="764" src="{url}-light.svg" alt="Estimated coding hours by month"></picture>\n\n'
-        f"<details><summary>How I estimate coding time</summary>\n\n"
-        f"I count 30 minutes for the first commit, then add the time between commits up to {value} minutes apart, "
-        "even across projects. Longer breaks start a new session. A lone commit counts as 30 minutes. "
-        "I use non-merge commits on default branches, in UTC. Each interval goes to the project "
-        "I committed to at the end of it. Private activity appears only as monthly totals. "
-        "It’s an estimate: some work goes uncommitted and some gaps include breaks.\n\n</details>"
+        f'<img width="764" src="{url}-light.svg" alt="Estimated coding hours by month"></picture>'
     )
 
 

@@ -23,5 +23,15 @@ repos = [
 # Maximum minutes between commits in the same coding session.
 activity = 90
 
+[[modules]]
+markdown = "*The first commit in every session counts as 30 minutes. Sessions break after 90 minutes of inactivity.*"
+
+# [[modules]]
+# [modules.details]
+# summary = "How I estimate coding time"
+# markdown = '''
+# I start a new session after a gap of more than 90 minutes.
+# '''
+
 # [[modules]]
 # links = { GitHub = "https://github.com/ClemCa", Projects = "https://github.com/ClemCa?tab=repositories" }

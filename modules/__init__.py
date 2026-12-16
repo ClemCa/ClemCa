@@ -5,6 +5,6 @@ Optional generate_assets(values, worktree) runs once after all blocks validate.
 It receives an empty list when the module is absent so it can remove stale files.
 """
 
-from . import activity, links, markdown, projects
+from . import activity, details, links, markdown, projects
 
-MODULES = {module.TYPE: module for module in (markdown, projects, links, activity)}
+MODULES = {module.TYPE: module for module in (markdown, projects, links, activity, details)}
