@@ -6,19 +6,16 @@ import subprocess
 import tomllib
 from pathlib import Path
 
-from modules import MODULES
+from modules import MODULES, container
 from modules.shared import ASSETS
 
 ROOT = Path(__file__).resolve().parent
 SPACING = {"normal": "\n\n", "tight": "<br>", "inline": " "}
 
 
-def render_profile(config: dict, worktree: Path) -> str:
-    if set(config) != {"modules"} or not isinstance(config["modules"], list):
-        raise ValueError("Expected a sequence of [[modules]] blocks.")
+def render_blocks(blocks: list[dict], values: dict) -> str:
     sections = []
-    values = {kind: [] for kind in MODULES}
-    for index, block in enumerate(config["modules"], 1):
+    for index, block in enumerate(blocks, 1):
         if not isinstance(block, dict) or len(block.keys() - {"spacing"}) != 1:
             raise ValueError(f"Module {index}: specify exactly one of {', '.join(MODULES)}.")
         spacing = block.get("spacing", "normal")
@@ -29,7 +26,11 @@ def render_profile(config: dict, worktree: Path) -> str:
         if kind not in MODULES:
             raise ValueError(f"Module {index}: unknown type {kind!r}. Use {', '.join(MODULES)}.")
         try:
-            section = MODULES[kind].render(value)
+            module = MODULES[kind]
+            if module is container:
+                section = container.render(value, lambda children: render_blocks(children, values))
+            else:
+                section = module.render(value)
         except ValueError as error:
             raise ValueError(f"Module {index} ({kind}): {error}") from error
         values[kind].append(value)
@@ -37,12 +38,19 @@ def render_profile(config: dict, worktree: Path) -> str:
             if sections:
                 sections.append(SPACING[spacing])
             sections.append(section)
+    return "".join(sections)
 
+
+def render_profile(config: dict, worktree: Path) -> str:
+    if set(config) != {"modules"} or not isinstance(config["modules"], list):
+        raise ValueError("Expected a sequence of [[modules]] blocks.")
+    values = {kind: [] for kind in MODULES}
+    readme = render_blocks(config["modules"], values)
     for kind, module in MODULES.items():
         generate = getattr(module, "generate_assets", None)
         if generate is not None:
             generate(values[kind], worktree)
-    return "".join(sections) + "\n"
+    return readme + "\n"
 
 
 def prepare_publish(worktree: Path, previous: str, readme: str) -> None:

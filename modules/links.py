@@ -11,39 +11,46 @@ TYPE = "links"
 
 class Links(TypedDict):
     style: NotRequired[Literal["text", "button"]]
+    button_width: NotRequired[int]
     items: dict[str, str]
 
 
 Value = Links | dict[str, str]
 
 
-def options(value: Value) -> tuple[str, dict[str, str]]:
+def options(value: Value) -> tuple[str, dict[str, str], int]:
     if not isinstance(value, dict):
         raise ValueError("Expected a table of links.")
+    width = 0
     if isinstance(value.get("items"), dict):
         style = value.get("style", "text")
-        if set(value) - {"items", "style"} or style not in ("text", "button"):
-            raise ValueError('Expected items and an optional style of "text" or "button".')
+        if set(value) - {"items", "style", "button_width"} or style not in ("text", "button"):
+            raise ValueError('Expected items, optional button_width and style "text" or "button".')
+        if "button_width" in value:
+            width = value["button_width"]
+            if type(width) is not int or not 80 <= width <= 764:
+                raise ValueError("button_width must be between 80 and 764 pixels.")
         value = value["items"]
     else:
         style = "text"
     if not all(label.strip() and isinstance(url, str) and url.startswith(("https://", "http://"))
                for label, url in value.items()):
         raise ValueError("Expected labels mapped to HTTP or HTTPS URLs.")
-    return style, value
+    return style, value, width
 
 
-def button_id(label: str) -> str:
-    return sha256(label.encode()).hexdigest()[:16]
+def button_id(label: str, width: int) -> str:
+    key = sha256(label.encode()).hexdigest()[:16]
+    return f"{key}-{width}" if width else key
 
 
 def render(value: Value) -> str:
-    style, items = options(value)
+    style, items, width = options(value)
     if style == "text":
         return " · ".join(f'<a href="{escape(url)}">{escape(label)}</a>' for label, url in items.items())
     buttons = []
     for label, url in items.items():
-        src = f"{ASSETS}/buttons/{button_id(label)}"
+        src = f"{ASSETS}/buttons/{button_id(label, width)}"
         buttons.append(
             f'<a href="{escape(url)}"><picture>'
             f'<source media="(prefers-color-scheme: dark)" srcset="{src}-dark.svg">'
@@ -52,9 +59,9 @@ def render(value: Value) -> str:
     return " ".join(buttons)
 
 
-def button(label: str, theme: str) -> str:
+def button(label: str, theme: str, width: int) -> str:
     _, _, _, _, pink, tint = THEMES[theme]
-    width = 54 + 8 * sum(2 if east_asian_width(c) in "WF" else 1 for c in label)
+    width = max(width, 50 + 8 * sum(2 if east_asian_width(c) in "WF" else 1 for c in label))
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="36" viewBox="0 0 {width} 36">
   <title>{escape(label)}</title>
   <rect x=".5" y=".5" width="{width-1}" height="35" rx="8" fill="{tint}" stroke="{pink}" stroke-opacity=".55"/>
@@ -70,14 +77,14 @@ def generate_assets(groups: list[Value], worktree: Path) -> None:
     folder = worktree / "buttons"
     generated = set()
     for group in groups:
-        style, items = options(group)
+        style, items, width = options(group)
         if style != "button":
             continue
         folder.mkdir(exist_ok=True)
         for label in items:
             for theme in THEMES:
-                path = folder / f"{button_id(label)}-{theme}.svg"
-                path.write_text(button(label, theme), encoding="utf-8", newline="\n")
+                path = folder / f"{button_id(label, width)}-{theme}.svg"
+                path.write_text(button(label, theme, width), encoding="utf-8", newline="\n")
                 generated.add(path)
     for path in folder.glob("*-*.svg"):
         if path not in generated:

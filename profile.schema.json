@@ -18,6 +18,16 @@
             "enum": ["normal", "tight", "inline"],
             "default": "normal"
           },
+          "container": {
+            "description": "Group and align nested modules.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["modules"],
+            "properties": {
+              "align": { "type": "string", "enum": ["left", "center", "right"], "default": "left" },
+              "modules": { "$ref": "#/properties/modules" }
+            }
+          },
           "markdown": { "type": "string", "description": "GitHub-flavored Markdown." },
           "projects": {
             "description": "A repository grid or a list of repository names.",
@@ -49,6 +59,7 @@
           }
         },
         "oneOf": [
+          { "required": ["container"] },
           { "required": ["markdown"] },
           { "required": ["projects"] },
           { "required": ["activity"] },
@@ -83,6 +94,7 @@
       "required": ["items"],
       "properties": {
         "style": { "type": "string", "enum": ["text", "button"], "default": "text" },
+        "button_width": { "type": "integer", "minimum": 80, "maximum": 764, "description": "Minimum button width in pixels." },
         "items": { "$ref": "#/definitions/urls" }
       }
     },

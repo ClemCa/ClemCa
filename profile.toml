@@ -1,6 +1,20 @@
 #:schema ./profile.schema.json
 
 [[modules]]
+[modules.container]
+align = "center"
+
+[[modules.container.modules]]
+[modules.container.modules.links]
+style = "button"
+button_width = 186
+[modules.container.modules.links.items]
+"All My Projects" = "https://github.com/ClemCa?tab=repositories"
+"My Portfolio" = "https://clementcatorc.com"
+"Visit ClemCastuff" = "https://clemcastuff.com"
+"Visit Nuv'ahe" = "https://nuvahe.com"
+
+[[modules]]
 markdown = '''
 ### What I’ve been tinkering with
 '''
@@ -25,8 +39,3 @@ activity = 90
 [[modules]]
 spacing = "tight"
 markdown = "*The first commit in every session counts as 30 minutes. Sessions break after 90 minutes of inactivity.*"
-
-[[modules]]
-[modules.links]
-style = "button"
-items = { "All My Projects" = "https://github.com/ClemCa?tab=repositories" }
