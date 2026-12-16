@@ -1,5 +1,4 @@
-# Each [[modules]] block adds one section, in order. Repeat as needed.
-# Triple single quotes preserve Markdown, including backslashes and newlines.
+#:schema ./profile.schema.json
 
 [[modules]]
 markdown = '''
@@ -24,14 +23,10 @@ repos = [
 activity = 90
 
 [[modules]]
+spacing = "tight"
 markdown = "*The first commit in every session counts as 30 minutes. Sessions break after 90 minutes of inactivity.*"
 
-# [[modules]]
-# [modules.details]
-# summary = "How I estimate coding time"
-# markdown = '''
-# I start a new session after a gap of more than 90 minutes.
-# '''
-
-# [[modules]]
-# links = { GitHub = "https://github.com/ClemCa", Projects = "https://github.com/ClemCa?tab=repositories" }
+[[modules]]
+[modules.links]
+style = "button"
+items = { "All My Projects" = "https://github.com/ClemCa?tab=repositories" }

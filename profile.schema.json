@@ -1,0 +1,96 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ClemProfile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["modules"],
+  "properties": {
+    "modules": {
+      "description": "Profile sections in display order. Choose one module per block.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "spacing": {
+            "description": "How to separate this module from the preceding section.",
+            "type": "string",
+            "enum": ["normal", "tight", "inline"],
+            "default": "normal"
+          },
+          "markdown": { "type": "string", "description": "GitHub-flavored Markdown." },
+          "projects": {
+            "description": "A repository grid or a list of repository names.",
+            "oneOf": [
+              { "$ref": "#/definitions/grid" },
+              { "$ref": "#/definitions/repos" }
+            ]
+          },
+          "activity": {
+            "description": "Maximum minutes between commits in a coding session.",
+            "type": "integer", "minimum": 1, "maximum": 1440, "default": 90
+          },
+          "details": {
+            "description": "A collapsible Markdown section.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["summary", "markdown"],
+            "properties": {
+              "summary": { "type": "string", "pattern": "\\S", "description": "Visible heading." },
+              "markdown": { "type": "string", "pattern": "\\S", "description": "Expanded content." }
+            }
+          },
+          "links": {
+            "description": "Styled links or a table of labels and URLs.",
+            "oneOf": [
+              { "$ref": "#/definitions/links" },
+              { "$ref": "#/definitions/urls" }
+            ]
+          }
+        },
+        "oneOf": [
+          { "required": ["markdown"] },
+          { "required": ["projects"] },
+          { "required": ["activity"] },
+          { "required": ["details"] },
+          { "required": ["links"] }
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "grid": {
+      "type": "object",
+      "required": ["repos"],
+      "additionalProperties": false,
+      "properties": {
+        "columns": { "type": "integer", "minimum": 1, "maximum": 6, "default": 2 },
+        "width": {
+          "description": "Total grid width in pixels.",
+          "type": "integer", "minimum": 240, "maximum": 1600, "default": 764
+        },
+        "repos": { "$ref": "#/definitions/repos" }
+      }
+    },
+    "repos": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-zA-Z0-9_.-]+$" }
+    },
+    "links": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["items"],
+      "properties": {
+        "style": { "type": "string", "enum": ["text", "button"], "default": "text" },
+        "items": { "$ref": "#/definitions/urls" }
+      }
+    },
+    "urls": {
+      "description": "Map each display label to an HTTP or HTTPS URL.",
+      "type": "object",
+      "propertyNames": { "pattern": "\\S" },
+      "additionalProperties": { "type": "string", "pattern": "^https?://" }
+    }
+  }
+}

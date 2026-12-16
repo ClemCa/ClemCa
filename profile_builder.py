@@ -10,6 +10,7 @@ from modules import MODULES
 from modules.shared import ASSETS
 
 ROOT = Path(__file__).resolve().parent
+SPACING = {"normal": "\n\n", "tight": "<br>", "inline": " "}
 
 
 def render_profile(config: dict, worktree: Path) -> str:
@@ -18,9 +19,13 @@ def render_profile(config: dict, worktree: Path) -> str:
     sections = []
     values = {kind: [] for kind in MODULES}
     for index, block in enumerate(config["modules"], 1):
-        if not isinstance(block, dict) or len(block) != 1:
+        if not isinstance(block, dict) or len(block.keys() - {"spacing"}) != 1:
             raise ValueError(f"Module {index}: specify exactly one of {', '.join(MODULES)}.")
-        kind, value = next(iter(block.items()))
+        spacing = block.get("spacing", "normal")
+        if not isinstance(spacing, str) or spacing not in SPACING:
+            raise ValueError(f"Module {index}: spacing must be one of {', '.join(SPACING)}.")
+        kind, = block.keys() - {"spacing"}
+        value = block[kind]
         if kind not in MODULES:
             raise ValueError(f"Module {index}: unknown type {kind!r}. Use {', '.join(MODULES)}.")
         try:
@@ -29,13 +34,15 @@ def render_profile(config: dict, worktree: Path) -> str:
             raise ValueError(f"Module {index} ({kind}): {error}") from error
         values[kind].append(value)
         if section:
+            if sections:
+                sections.append(SPACING[spacing])
             sections.append(section)
 
     for kind, module in MODULES.items():
         generate = getattr(module, "generate_assets", None)
         if generate is not None:
             generate(values[kind], worktree)
-    return "\n\n".join(sections) + "\n"
+    return "".join(sections) + "\n"
 
 
 def prepare_publish(worktree: Path, previous: str, readme: str) -> None:
