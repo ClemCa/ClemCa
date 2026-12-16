@@ -34,7 +34,7 @@ jobs:
           else
             git worktree add --orphan -b generated "$RUNNER_TEMP/generated"
           fi
-      - run: python3 profile_builder.py "$RUNNER_TEMP/generated"
+      - run: python3 profile_builder.py "$RUNNER_TEMP/generated" --publish
         env:
           GH_TOKEN: ${{ github.token }}
           ACTIVITY_TOKEN: ${{ secrets.ACTIVITY_TOKEN }}

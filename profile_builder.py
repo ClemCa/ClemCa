@@ -1,11 +1,13 @@
 """Run `python profile_builder.py <generated-worktree>` with Python 3.11+ and gh signed in."""
 
 import argparse
+import re
 import subprocess
 import tomllib
 from pathlib import Path
 
 from modules import MODULES
+from modules.shared import ASSETS
 
 ROOT = Path(__file__).resolve().parent
 
@@ -36,21 +38,42 @@ def render_profile(config: dict, worktree: Path) -> str:
     return "\n\n".join(sections) + "\n"
 
 
+def prepare_publish(worktree: Path, previous: str, readme: str) -> None:
+    # Keep the live README working until a later refresh can retire its files.
+    deleted = subprocess.check_output(
+        ["git", "-C", str(worktree), "ls-files", "--deleted", "-z"], text=True
+    ).split("\0")
+    keep = [path for path in deleted if path and f'{ASSETS}/{path}"' in previous]
+    if keep:
+        subprocess.run(["git", "-C", str(worktree), "restore", "--", *keep], check=True)
+    for path in re.findall(re.escape(ASSETS) + r'/([^"]+\.svg)"', readme):
+        asset = worktree / path
+        if not asset.is_file() or not asset.stat().st_size:
+            raise ValueError(f"Missing generated asset: {path}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("worktree", type=Path, help="Checkout of the generated branch")
-    worktree = parser.parse_args().worktree.resolve()
+    parser.add_argument("--publish", action="store_true", help="Prepare README.md for the publishing workflow")
+    args = parser.parse_args()
+    worktree = args.worktree.resolve()
     if worktree == ROOT or subprocess.check_output(
         ["git", "-C", str(worktree), "branch", "--show-current"], text=True
     ).strip() != "generated":
         parser.error("Use a separate worktree on the generated branch.")
+    path = ROOT / ("README.md" if args.publish else "README.preview.md")
+    previous = path.read_text(encoding="utf-8") if path.exists() else ""
     try:
         with (ROOT / "profile.toml").open("rb") as config:
             readme = render_profile(tomllib.load(config), worktree)
+        if args.publish:
+            prepare_publish(worktree, previous, readme)
+        else:
+            readme = readme.replace(ASSETS + "/", worktree.as_uri() + "/")
     except ValueError as error:
         parser.error(f"profile.toml: {error}")
-    path = ROOT / "README.md"
-    if not path.exists() or path.read_text(encoding="utf-8") != readme:
+    if previous != readme:
         path.write_text(readme, encoding="utf-8", newline="\n")
 
 
