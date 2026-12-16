@@ -16,6 +16,7 @@ CARD_URL = f"{ASSETS}/cards"
 
 class Grid(TypedDict):
     repos: list[str]
+    headlines: NotRequired[list[str]]
     columns: NotRequired[int]
     width: NotRequired[int | str]
     gap: NotRequired[int]
@@ -28,15 +29,18 @@ class Tile(NamedTuple):
     name: str
     columns: int
     rows: int
-    index: int
+    row: int
+    column: int
+    span: int
 
     @property
     def filename(self) -> str:
-        return f"{self.name}-{self.columns}x{self.rows}-{self.index}"
+        return f"{self.name}-{self.columns}x{self.rows}-{self.row}-{self.column}-{self.span}"
 
 
 class Layout(NamedTuple):
     width: int | str
+    full_width: int | str
     gap: int
     tiles: list[Tile]
 
@@ -65,7 +69,9 @@ def repositories(names: list[str]) -> dict:
 def card(repo: dict, tile: Tile, theme: str) -> str:
     bg, border, text, muted, pink, tint = THEMES[theme]
     description = repo["description"] or ""
-    row, column = divmod(tile.index, tile.columns)
+    row, column = tile.row, tile.column
+    units = min(tile.span, 2)
+    width = 400 * units
     name = escape(repo["name"])
     lang = repo["primaryLanguage"] or {}
     license_id = (repo["licenseInfo"] or {}).get("spdxId")
@@ -73,7 +79,7 @@ def card(repo: dict, tile: Tile, theme: str) -> str:
         license_id = "GLWTS"
     if not license_id or license_id == "NOASSERTION":
         license_id = ""
-    lines = wrap(description, width=49, max_lines=3, placeholder="…")
+    lines = wrap(description, width=49 * units, max_lines=3, placeholder="…")
     body = "".join(f'    <text x="17" y="{59+i*18}">{escape(line)}</text>\n' for i, line in enumerate(lines))
     language = escape(lang.get("name", ""))
     color = lang.get("color") or muted
@@ -90,15 +96,17 @@ def card(repo: dict, tile: Tile, theme: str) -> str:
         <text x="22" y="12">{count}</text>
       </g>'''
             x += 51 + 7 * len(str(count))
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="400" height="152" viewBox="0 0 400 152">
+    transform = ("matrix(1 0 0 1 0 0)" if tile.span > 1
+                 else f"matrix({tile.columns} 0 0 {tile.rows} {-column} {-row})")
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="152" viewBox="0 0 {width} 152">
   <title>{name}{' — ' + escape(description) if description else ''}</title>
   <defs>
     <radialGradient id="tint" cx=".5" cy=".5" r=".62"
-        gradientTransform="matrix({tile.columns} 0 0 {tile.rows} {-column} {-row})">
+        gradientTransform="{transform}">
       <stop stop-color="{tint}"/><stop offset="1" stop-color="{bg}"/>
     </radialGradient>
   </defs>
-  <rect x=".5" y=".5" width="399" height="143" rx="8" fill="url(#tint)" stroke="{border}"/>
+  <rect x=".5" y=".5" width="{width-1}" height="143" rx="8" fill="url(#tint)" stroke="{border}"/>
   <g transform="translate(17 18)" fill="none" stroke="{pink}" stroke-width="1.5" stroke-linejoin="round">
     <path d="M2 14V3a2 2 0 0 1 2-2h10v11H4a2 2 0 0 0 0 4h1m6 0h3v-4M5 4v5"/>
     <path d="M7 14v4l1.5-1 1.5 1v-4" fill="{pink}" stroke="none"/>
@@ -109,7 +117,7 @@ def card(repo: dict, tile: Tile, theme: str) -> str:
       <circle cx="23" cy="119" r="5.5" fill="{color}" opacity="{1 if language else 0}"/>
       <text x="35" y="123">{language}</text>
       {stats}
-      <text x="382" y="123" text-anchor="end">{escape(license_id)}</text>
+      <text x="{width-18}" y="123" text-anchor="end">{escape(license_id)}</text>
     </g>
   </g>
 </svg>
@@ -118,9 +126,10 @@ def card(repo: dict, tile: Tile, theme: str) -> str:
 
 def layout(value: Value) -> Layout:
     grid = {"repos": value} if isinstance(value, list) else value
-    if not isinstance(grid, dict) or set(grid) - {"repos", "columns", "width", "gap"}:
-        raise ValueError("Expected repos, columns, width and gap.")
+    if not isinstance(grid, dict) or set(grid) - {"repos", "headlines", "columns", "width", "gap"}:
+        raise ValueError("Expected repos, headlines, columns, width and gap.")
     names = grid.get("repos")
+    headlines = grid.get("headlines", [])
     columns = grid.get("columns", 2)
     width = grid.get("width", 764)
     gap = grid.get("gap", 6)
@@ -128,32 +137,62 @@ def layout(value: Value) -> Layout:
         raise ValueError("columns must be an integer from 1 to 6.")
     if type(gap) is not int or not 0 <= gap <= 64:
         raise ValueError("gap must be an integer from 0 to 64 pixels.")
-    card_width = width_share(width, columns, gap)
     if not isinstance(names, list) or not all(
         isinstance(name, str) and re.fullmatch(r"[a-zA-Z0-9_.-]+", name) for name in names
     ):
         raise ValueError("Expected a list of repository names.")
     if len(set(map(str.lower, names))) != len(names):
         raise ValueError("Duplicate repository in this group.")
-    rows = (len(names) + columns - 1) // columns
-    return Layout(card_width, gap, [Tile(name, columns, rows, i) for i, name in enumerate(names)])
+    if not isinstance(headlines, list) or not all(
+        isinstance(name, str) and re.fullmatch(r"[a-zA-Z0-9_.-]+", name) for name in headlines
+    ):
+        raise ValueError("headlines must be a list of repository names.")
+    if len(set(map(str.lower, headlines))) != len(headlines):
+        raise ValueError("Duplicate headline in this group.")
+    known = set(map(str.lower, names))
+    missing = [name for name in headlines if name.lower() not in known]
+    if missing:
+        raise ValueError(f"headlines must also appear in repos: {', '.join(missing)}")
+    headline_names = set(map(str.lower, headlines))
+    placements = []
+    row = column = 0
+    for name in names:
+        span = columns if name.lower() in headline_names else 1
+        if span > 1 and column:
+            row += 1
+            column = 0
+        placements.append((name, row, column, span))
+        if span > 1:
+            row += 1
+            column = 0
+        else:
+            column += 1
+            if column == columns:
+                row += 1
+                column = 0
+    rows = row + (1 if column else 0)
+    tiles = [Tile(name, columns, rows, r, c, span) for name, r, c, span in placements]
+    return Layout(width_share(width, columns, gap), width_share(width), gap, tiles)
 
 
 def render(value: Value) -> str:
     grid = layout(value)
     links = []
+    previous = -1
     for tile in grid.tiles:
-        url = f"{CARD_URL}/{tile.filename}"
-        if tile.index:
-            if tile.index % tile.columns == 0:
+        if links:
+            if tile.row > previous:
                 links.append("<br>\n")
             elif grid.gap:
                 links.append(f'<img width="{grid.gap}" height="1" src="{CARD_URL}/spacer.svg">')
+        url = f"{CARD_URL}/{tile.filename}"
+        width = grid.full_width if tile.span > 1 else grid.width
         links.append(
             f'<a href="https://github.com/{OWNER}/{tile.name}"><picture>'
             f'<source media="(prefers-color-scheme: dark)" srcset="{url}-dark.svg">'
-            f'<img width="{grid.width}" src="{url}-light.svg" alt="{escape(tile.name)}"></picture></a>'
+            f'<img width="{width}" src="{url}-light.svg" alt="{escape(tile.name)}"></picture></a>'
         )
+        previous = tile.row
     return '<p align="left">\n' + "".join(links) + "\n</p>" if links else ""
 
 

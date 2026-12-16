@@ -83,7 +83,13 @@
         "columns": { "type": "integer", "minimum": 1, "maximum": 6, "default": 2 },
         "width": { "$ref": "#/definitions/width" },
         "gap": { "description": "Horizontal space between cards in pixels.", "type": "integer", "minimum": 0, "maximum": 64, "default": 6 },
-        "repos": { "$ref": "#/definitions/repos" }
+        "repos": { "$ref": "#/definitions/repos" },
+        "headlines": {
+          "description": "Repositories rendered as full-width cards spanning every column.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-zA-Z0-9_.-]+$" }
+        }
       }
     },
     "width": {
