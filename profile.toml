@@ -32,7 +32,7 @@ repos = [
   "ClemToken",
   "ClemSSH",
   "ClemWin",
-  "mouse-drift",
+  "Mouse-Drift",
   "FunTS",
   "ClemToken-Highlighter"
 ]
