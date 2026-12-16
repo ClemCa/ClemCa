@@ -1,0 +1,19 @@
+name: Refresh profile
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'
+
+# Scheduled events run on the default branch. Dispatch the builder on main,
+# where the profile-activity environment is allowed to supply its secret.
+permissions:
+  actions: write
+
+jobs:
+  dispatch:
+    if: github.repository == 'ClemCa/ClemCa' && github.ref == 'refs/heads/generated'
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/cards.yml/dispatches" -f ref=main
+        env:
+          GH_TOKEN: ${{ github.token }}

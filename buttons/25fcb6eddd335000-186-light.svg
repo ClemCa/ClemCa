@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="186" height="36" viewBox="0 0 186 36">
+  <title>All My Projects</title>
+  <rect x=".5" y=".5" width="185" height="35" rx="8" fill="#fff0f7" stroke="#b32368" stroke-opacity=".55"/>
+  <text x="83.0" y="23" text-anchor="middle" fill="#b32368" font-size="14"
+        font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="600">All My Projects</text>
+  <path transform="translate(159 13)" d="M0 10 10 0M1 0h9v9" fill="none" stroke="#b32368"
+        stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
