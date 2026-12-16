@@ -3,7 +3,7 @@
 
 [[modules]]
 markdown = '''
-### Selected projects
+### What I’ve been tinkering with
 '''
 
 [[modules]]
@@ -15,6 +15,10 @@ projects = [
   "FunTS",
   "ClemToken-Highlighter",
 ]
+
+[[modules]]
+# Maximum minutes between commits in the same coding session.
+activity = 90
 
 # [[modules]]
 # links = { GitHub = "https://github.com/ClemCa", Projects = "https://github.com/ClemCa?tab=repositories" }
