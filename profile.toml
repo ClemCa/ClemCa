@@ -1,0 +1,20 @@
+# Each [[modules]] block adds one section, in order. Repeat as needed.
+# Triple single quotes preserve Markdown, including backslashes and newlines.
+
+[[modules]]
+markdown = '''
+### Selected projects
+'''
+
+[[modules]]
+projects = [
+  "world.execute-me-",
+  "ClemToken",
+  "ClemSSH",
+  "ClemWin",
+  "FunTS",
+  "ClemToken-Highlighter",
+]
+
+# [[modules]]
+# links = { GitHub = "https://github.com/ClemCa", Projects = "https://github.com/ClemCa?tab=repositories" }

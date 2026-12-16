@@ -1,6 +1,5 @@
-"""Run `python projects.py <generated-worktree>` with gh signed in."""
+"""Repository grids and their light and dark SVG cards."""
 
-import argparse
 import json
 import re
 import subprocess
@@ -8,8 +7,10 @@ from html import escape
 from pathlib import Path
 from textwrap import wrap
 
+TYPE = "projects"
+Value = list[str]
+
 OWNER = "ClemCa"
-ROOT = Path(__file__).resolve().parent
 CARD_URL = f"https://raw.githubusercontent.com/{OWNER}/{OWNER}/generated/cards"
 THEMES = {
     # Background, border, description, metadata, accent, tint
@@ -90,25 +91,28 @@ def card(repo: dict, description: str, theme: str) -> str:
 """
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("worktree", type=Path, help="Checkout of the generated branch")
-    worktree = parser.parse_args().worktree.resolve()
-    if worktree == ROOT or subprocess.check_output(
-        ["git", "-C", str(worktree), "branch", "--show-current"], text=True
-    ).strip() != "generated":
-        parser.error("Use a separate worktree on the generated branch.")
-    cards = worktree / "cards"
-    names = json.loads((ROOT / "projects.json").read_text(encoding="utf-8"))
+def render(names: Value) -> str:
     if not isinstance(names, list) or not all(
         isinstance(name, str) and re.fullmatch(r"[a-zA-Z0-9_.-]+", name) for name in names
     ):
-        raise SystemExit("projects.json must be a list of repository names.")
+        raise ValueError("Expected a list of repository names.")
     if len(set(map(str.lower, names))) != len(names):
-        raise SystemExit("Each repository should appear only once in projects.json.")
+        raise ValueError("Duplicate repository in this group.")
+    links = [
+        f'<a href="https://github.com/{OWNER}/{name}"><picture>'
+        f'<source media="(prefers-color-scheme: dark)" srcset="{CARD_URL}/{name}-dark.svg">'
+        f'<img width="380" src="{CARD_URL}/{name}-light.svg" alt="{escape(name)}"></picture></a>'
+        for name in names
+    ]
+    return '<p align="left">\n' + "\n".join(links) + "\n</p>" if links else ""
+
+
+def generate_assets(groups: list[Value], worktree: Path) -> None:
+    # Fetch each repository once, even when it appears in multiple grids.
+    names = list(dict.fromkeys(name for group in groups for name in group))
+    cards = worktree / "cards"
     repos = repositories(names) if names else {}
     cards.mkdir(exist_ok=True)
-    links = []
     generated = set()
     for name in names:
         repo = repos[name]
@@ -117,19 +121,6 @@ def main() -> None:
             path = cards / f"{name}-{theme}.svg"
             path.write_text(card(repo, description, theme), encoding="utf-8", newline="\n")
             generated.add(path)
-        links.append(
-            f'<a href="https://github.com/{OWNER}/{name}"><picture>'
-            f'<source media="(prefers-color-scheme: dark)" srcset="{CARD_URL}/{name}-dark.svg">'
-            f'<img width="380" src="{CARD_URL}/{name}-light.svg" alt="{escape(name)}"></picture></a>'
-        )
     for path in cards.glob("*-*.svg"):
         if path not in generated and path.stem.rsplit("-", 1)[-1] in THEMES:
             path.unlink()
-    readme = '### Selected projects\n\n<p align="left">\n' + "\n".join(links) + "\n</p>\n"
-    path = ROOT / "README.md"
-    if not path.exists() or path.read_text(encoding="utf-8") != readme:
-        path.write_text(readme, encoding="utf-8", newline="\n")
-
-
-if __name__ == "__main__":
-    main()

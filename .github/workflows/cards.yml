@@ -1,11 +1,11 @@
-name: Refresh project cards
+name: Refresh profile
 on:
   workflow_dispatch:
   schedule:
     - cron: '17 6 * * 1'
   push:
     branches: [main]
-    paths: [projects.py, projects.json, .github/workflows/cards.yml]
+    paths: [profile_builder.py, profile.toml, 'modules/**', .github/workflows/cards.yml]
 
 concurrency: profile-cards
 
@@ -30,7 +30,7 @@ jobs:
           else
             git worktree add --orphan -b generated "$RUNNER_TEMP/generated"
           fi
-      - run: python3 projects.py "$RUNNER_TEMP/generated"
+      - run: python3 profile_builder.py "$RUNNER_TEMP/generated"
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Publish changed cards
@@ -40,9 +40,9 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -m "Refresh project cards"
           git push origin HEAD:generated
-      - name: Update the profile only when links change
+      - name: Update the profile when its contents change
         run: |
           git add README.md
           git diff --cached --quiet && exit 0
-          git commit -m "Update selected projects"
+          git commit -m "Update profile modules"
           git push origin HEAD:main
