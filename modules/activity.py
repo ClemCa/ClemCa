@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import NotRequired, TypedDict
 
 from .shared import ASSETS, OWNER, THEMES, width_share
-from .activity_sessions import Commit, bridges
+from .activity_sessions import Commit, bridges, effort_minutes, title_items
 
 TYPE = "activity"
 
@@ -92,7 +92,7 @@ def commits(start: datetime, end: datetime) -> list[Commit]:
               query($repo:ID!, $user:ID!, $since:GitTimestamp!, $cursor:String) {
                 node(id:$repo) { ... on Repository { isPrivate defaultBranchRef { target { ... on Commit {
                   history(first:100, after:$cursor, author:{id:$user}, since:$since) {
-                     nodes { oid authoredDate additions deletions changedFilesIfAvailable parents { totalCount } }
+                    nodes { oid authoredDate messageHeadline additions deletions changedFilesIfAvailable parents { totalCount } }
                     pageInfo { endCursor hasNextPage }
                   }
                 } } } } }
@@ -106,7 +106,8 @@ def commits(start: datetime, end: datetime) -> list[Commit]:
                     # Public history wins if the same commit also exists in a private fork.
                     dates.setdefault(commit["oid"], Commit(
                         date, private, repo, commit["additions"] + commit["deletions"],
-                        commit["changedFilesIfAvailable"],
+                        commit["changedFilesIfAvailable"], title_items(commit["messageHeadline"]),
+                        commit["parents"]["totalCount"] == 0,
                     ))
             if not history["pageInfo"]["hasNextPage"]:
                 break
@@ -127,7 +128,8 @@ def monthly(dates: list[Commit], months: list[datetime], cutoff: int, *, infer: 
             continue
         i = (date.month - months[0].month) % 12
         if start is None or (date - start > timedelta(minutes=cutoff) and index not in joined):
-            hours[i] += 0.5
+            minutes = effort_minutes(commit) if infer else 30
+            hours[i] += minutes / 60
             continue
         start = max(start, months[0])
         for month_index, month in enumerate(months):
@@ -181,7 +183,7 @@ def generate_assets(values: list[Value], worktree: Path) -> None:
         months = [now.replace(day=1, hour=0, minute=0, second=0)]
         for _ in range(11):
             months.insert(0, (months[0] - timedelta(days=1)).replace(day=1))
-        # A capped 180-minute estimate can only bridge gaps shorter than six hours.
+        # Bridge evidence is capped at 180 minutes even for larger opening estimates.
         dates = commits(months[0] - timedelta(minutes=max(360, *cutoffs)), now)
         folder.mkdir(exist_ok=True)
         for cutoff in cutoffs:

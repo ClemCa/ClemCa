@@ -27,7 +27,7 @@ width = "full"
 
 [[modules]]
 spacing = "tight"
-markdown = "*The first commit of each session counts as 30 minutes.*"
+markdown = "*Session estimates start at 30 minutes and increase for larger commits with multiple items in the title.*"
 ```
 
 `activity = 90` remains shorthand for `[modules.activity] break = 90`.
@@ -65,17 +65,37 @@ repositories, add a fine-grained token with read-only **Contents** access to the
 selected repositories as an environment secret in `profile-activity`. Restrict
 that environment to the `main` branch. The scheduler has no access to the secret.
 
-The chart uses non-merge commits on default branches. Each session starts with
-30 minutes. Subsequent intervals count toward the repository of the later commit,
+The chart uses non-merge commits on default branches. Session starts count for
+30 minutes to six hours, using the larger of two estimates:
+
+- **Title:** 30 minutes per task, allowing one task per 20 added or deleted
+  lines, with a minimum of one. Commas followed by whitespace separate tasks
+  outside parentheses, brackets or braces. Only the count is retained.
+- **Size:** Start at 30 minutes and add 52 minutes per doubling of
+  `min(changed lines / 400, changed files / 6)` above one, rounded to five
+  minutes. This curve was fitted to a reported four-hour change spanning 6,750
+  lines and 108 files. Root commits and changes above 20,000 lines or 150 files
+  skip this bonus to reduce the impact of scaffolding and imported assets.
+
+Missing file counts disable both bonuses. Generated files can still inflate
+the estimate because GitHub provides aggregate statistics here.
+
+Subsequent intervals count toward the repository of the later commit,
 even when switching between public and private projects. Only monthly totals
 appear in the chart.
 
 The configured break is the fallback session cutoff. Longer gaps are bridged only
-when estimated work exceeds half the entire gap since the last commit across
-all projects. Calibration uses at least five same-project intervals of 2 minutes
+when either the opening estimate above 30 minutes or the calibrated estimate
+exceeds half the gap since the last commit across all projects. Both estimates
+are capped at 180 minutes for this decision to avoid bridging overnight. A bridged gap
+counts once at its actual duration, with no opening credit. For example, a
+90-minute title estimate bridges a 113-minute gap but not a three-hour gap.
+
+Calibration uses at least five same-project intervals of 2 minutes
 up to the cutoff, with no intervening project switch. Samples within 45 days are
 weighted by temporal proximity (14-day half-life); inferred bridges never train
 the estimator. It uses a weighted median of minutes per changed line, capped at
 four times the typical sample duration and 180 minutes. Empty changes, missing
-file counts, and bulk commits over 2,000 lines or 40 files fall back to the cutoff.
+file counts, and bulk commits over 2,000 lines or 40 files are excluded from
+calibration. They can still qualify through the opening estimate.
 Commit size is only a rough proxy, not a measurement of hours worked.

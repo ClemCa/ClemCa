@@ -44,4 +44,4 @@ width = "full"
 
 [[modules]]
 spacing = "tight"
-markdown = "*The first commit in every session counts as 30 minutes. Gaps over 90 minutes start a new session unless nearby commits in the same project suggest enough work to bridge the gap. The estimation may underestimate large isolated commits (videogame work, complex projects).*"
+markdown = "*I estimate 30 minutes to six hours for the first commit in each session based on its size and the tasks listed in its title. Gaps over 90 minutes start a new session unless the next commit or nearby work in the same project suggests I worked through the gap.*"
