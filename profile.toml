@@ -30,6 +30,7 @@ headlines = ["world.execute-me-"]
 repos = [
   "world.execute-me-",
   "ClemToken",
+  "WindowsTweakingFramework",
   "ClemSSH",
   "ClemWin",
   "Mouse-Drift",
