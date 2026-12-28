@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="400" height="152" viewBox="0 0 400 152">
-  <title>WindowsTweakingFramework — An extensible framework for customizing the Windows desktop with plugins, taskbars, widgets, overlays, and more. Build in C#, Go, or TypeScript.</title>
+  <title>WindowsTweakingFramework — An extensible framework for customizing the Windows desktop with plugins (taskbars, widgets, overlays, etc) in C#, Go, or TypeScript.</title>
   <defs>
     <radialGradient id="tint" cx=".5" cy=".5" r=".62"
         gradientTransform="matrix(2 0 0 5 -1 -1)">
@@ -14,8 +14,8 @@
   <g font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#c9d1d9">
     <text x="42" y="32" fill="#ff91c6" font-size="16" font-weight="600">WindowsTweakingFramework</text>
     <text x="17" y="59">An extensible framework for customizing the</text>
-    <text x="17" y="77">Windows desktop with plugins, taskbars, widgets,</text>
-    <text x="17" y="95">overlays, and more. Build in C#, Go, or…</text>
+    <text x="17" y="77">Windows desktop with plugins (taskbars, widgets,</text>
+    <text x="17" y="95">overlays, etc) in C#, Go, or TypeScript.</text>
     <g font-size="12" fill="#9198a1">
       <circle cx="23" cy="119" r="5.5" fill="#7355dd" opacity="1"/>
       <text x="35" y="123">C#</text>
