@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="107" height="36" viewBox="0 0 107 36">
+  <title>Game design</title>
+  <rect x=".5" y=".5" width="106" height="31" rx="8" fill="#301b2c" stroke="#ff91c6" stroke-opacity=".5"/>
+  
+  <text x="53.5" y="21" text-anchor="middle" fill="#ffd7ec" font-size="14"
+        font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="600">Game design</text>
+</svg>

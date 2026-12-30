@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="111" height="36" viewBox="0 0 111 36">
+  <title>Self-hosting</title>
+  <rect x=".5" y=".5" width="110" height="31" rx="8" fill="#fff0f7" stroke="#b32368" stroke-opacity=".5"/>
+  
+  <text x="55.5" y="21" text-anchor="middle" fill="#761443" font-size="14"
+        font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="600">Self-hosting</text>
+</svg>
