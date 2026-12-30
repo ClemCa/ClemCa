@@ -30,6 +30,32 @@
             }
           },
           "markdown": { "type": "string", "description": "GitHub-flavored Markdown." },
+          "skills": {
+            "description": "Ordered categories of labeled badges, optionally collapsed.",
+            "type": "object",
+            "propertyNames": { "pattern": "\\S" },
+            "additionalProperties": {
+              "oneOf": [
+                { "$ref": "#/definitions/skill_labels" },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["items", "collapsed"],
+                  "properties": {
+                    "items": { "$ref": "#/definitions/skill_labels" },
+                    "collapsed": { "type": "boolean" }
+                  }
+                }
+              ]
+            }
+          },
+          "recent": {
+            "description": "Number of distinct public repositories with recent pushes or authored pull requests.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "default": 3
+          },
           "projects": {
             "description": "A repository grid or a list of repository names.",
             "oneOf": [
@@ -66,6 +92,8 @@
         "oneOf": [
           { "required": ["container"] },
           { "required": ["markdown"] },
+          { "required": ["skills"] },
+          { "required": ["recent"] },
           { "required": ["projects"] },
           { "required": ["activity"] },
           { "required": ["details"] },
@@ -75,6 +103,10 @@
     }
   },
   "definitions": {
+    "skill_labels": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "\\S" }
+    },
     "grid": {
       "type": "object",
       "required": ["repos"],
@@ -126,10 +158,10 @@
       }
     },
     "urls": {
-      "description": "Map each display label to an HTTP or HTTPS URL.",
+      "description": "Map each display label to an HTTP, HTTPS or mailto link.",
       "type": "object",
       "propertyNames": { "pattern": "\\S" },
-      "additionalProperties": { "type": "string", "pattern": "^https?://" }
+      "additionalProperties": { "type": "string", "pattern": "^(https?://|mailto:[^\\s@?]+@[^\\s@?]+(\\?\\S*)?$)" }
     }
   }
 }

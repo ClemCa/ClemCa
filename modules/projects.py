@@ -66,11 +66,11 @@ def repositories(names: list[str]) -> dict:
     return repos
 
 
-def card(repo: dict, tile: Tile, theme: str) -> str:
+def card(repo: dict, tile: Tile, theme: str, *, narrow: bool = False) -> str:
     bg, border, text, muted, pink, tint = THEMES[theme]
     description = repo["description"] or ""
     row, column = tile.row, tile.column
-    units = min(tile.span, 2)
+    units = 1 if narrow else min(tile.span, 2)
     width = 400 * units
     name = escape(repo["name"])
     lang = repo["primaryLanguage"] or {}
@@ -179,16 +179,30 @@ def render(value: Value) -> str:
     grid = layout(value)
     links = []
     previous = -1
+    narrow = "(max-width: 640px)"
+    stack = grid.full_width == width_share("full") and grid.width != grid.full_width
     for tile in grid.tiles:
         if links:
             if tile.row > previous:
                 links.append("<br>\n")
             elif grid.gap:
-                links.append(f'<img width="{grid.gap}" height="1" src="{CARD_URL}/spacer.svg">')
+                spacer = f'<img width="{grid.gap}" height="1" src="{CARD_URL}/spacer.svg">'
+                if stack:
+                    spacer = (f'<picture><source media="{narrow}" width="0" srcset="{CARD_URL}/spacer.svg">'
+                              f'{spacer}</picture>')
+                links.append(spacer)
         url = f"{CARD_URL}/{tile.filename}"
         width = grid.full_width if tile.span > 1 else grid.width
+        # A width on the selected source overrides the desktop width on the img.
+        mobile = ""
+        if stack:
+            small = f"{url}-narrow" if tile.span > 1 else url
+            mobile = (
+                f'<source media="{narrow} and (prefers-color-scheme: dark)" width="100%" srcset="{small}-dark.svg">'
+                f'<source media="{narrow}" width="100%" srcset="{small}-light.svg">'
+            )
         links.append(
-            f'<a href="https://github.com/{OWNER}/{tile.name}"><picture>'
+            f'<a href="https://github.com/{OWNER}/{tile.name}"><picture>{mobile}'
             f'<source media="(prefers-color-scheme: dark)" srcset="{url}-dark.svg">'
             f'<img width="{width}" src="{url}-light.svg" alt="{escape(tile.name)}"></picture></a>'
         )
@@ -198,8 +212,14 @@ def render(value: Value) -> str:
 
 def generate_assets(groups: list[Value], worktree: Path) -> None:
     # Fetch each repository once, even when it appears in multiple grids.
-    tiles = dict.fromkeys(tile for group in groups for tile in layout(group).tiles)
-    names = list(dict.fromkeys(tile.name for tile in tiles))
+    tiles = {}
+    for group in groups:
+        grid = layout(group)
+        for tile in grid.tiles:
+            tiles[tile.filename] = tile, False
+            if tile.span > 1 and grid.full_width == width_share("full"):
+                tiles[f"{tile.filename}-narrow"] = tile, True
+    names = list(dict.fromkeys(tile.name for tile, _ in tiles.values()))
     cards = worktree / "cards"
     repos = repositories(names) if names else {}
     cards.mkdir(exist_ok=True)
@@ -208,10 +228,10 @@ def generate_assets(groups: list[Value], worktree: Path) -> None:
             '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>\n', encoding="utf-8", newline="\n"
         )
     generated = set()
-    for tile in tiles:
+    for filename, (tile, narrow) in tiles.items():
         for theme in THEMES:
-            path = cards / f"{tile.filename}-{theme}.svg"
-            path.write_text(card(repos[tile.name], tile, theme), encoding="utf-8", newline="\n")
+            path = cards / f"{filename}-{theme}.svg"
+            path.write_text(card(repos[tile.name], tile, theme, narrow=narrow), encoding="utf-8", newline="\n")
             generated.add(path)
     for path in cards.glob("*-*.svg"):
         if path not in generated and path.stem.rsplit("-", 1)[-1] in THEMES:

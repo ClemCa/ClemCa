@@ -6,7 +6,7 @@ import subprocess
 import tomllib
 from pathlib import Path
 
-from modules import MODULES, container
+from modules import MODULES, container, recent
 from modules.shared import ASSETS
 
 ROOT = Path(__file__).resolve().parent
@@ -71,6 +71,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("worktree", type=Path, help="Checkout of the generated branch")
     parser.add_argument("--publish", action="store_true", help="Prepare README.md for the publishing workflow")
+    parser.add_argument("--recent-only", action="store_true", help="Update recent contributions in the existing README")
     args = parser.parse_args()
     worktree = args.worktree.resolve()
     if worktree == ROOT or subprocess.check_output(
@@ -80,12 +81,17 @@ def main() -> None:
     path = worktree / "README.md" if args.publish else ROOT / "README.preview.md"
     previous = path.read_text(encoding="utf-8") if path.exists() else ""
     try:
-        with (ROOT / "profile.toml").open("rb") as config:
-            readme = render_profile(tomllib.load(config), worktree)
-        if args.publish:
-            prepare_publish(worktree, previous, readme)
+        if args.recent_only:
+            if not previous:
+                parser.error("Run a full build before --recent-only.")
+            readme = recent.refresh(previous)
         else:
-            readme = readme.replace(ASSETS + "/", worktree.as_uri() + "/")
+            with (ROOT / "profile.toml").open("rb") as config:
+                readme = render_profile(tomllib.load(config), worktree)
+            if args.publish:
+                prepare_publish(worktree, previous, readme)
+            else:
+                readme = readme.replace(ASSETS + "/", worktree.as_uri() + "/")
     except ValueError as error:
         parser.error(f"profile.toml: {error}")
     if previous != readme:

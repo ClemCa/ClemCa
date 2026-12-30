@@ -1,3 +1,4 @@
+import re
 from hashlib import sha256
 from html import escape
 from pathlib import Path
@@ -37,9 +38,10 @@ def options(value: Value) -> tuple[str, dict[str, str], int, int]:
         value = value["items"]
     else:
         style = "text"
-    if not all(label.strip() and isinstance(url, str) and url.startswith(("https://", "http://"))
+    if not all(label.strip() and isinstance(url, str)
+               and (url.startswith(("https://", "http://")) or re.fullmatch(r"mailto:[^\s@?]+@[^\s@?]+(?:\?\S*)?", url))
                for label, url in value.items()):
-        raise ValueError("Expected labels mapped to HTTP or HTTPS URLs.")
+        raise ValueError("Expected labels mapped to HTTP, HTTPS or mailto links.")
     return style, value, width, gap
 
 

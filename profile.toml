@@ -6,20 +6,31 @@ align = "center"
 style = "divider"
 
 [[modules.container.modules]]
+markdown = "I like building fun things."
+
+[[modules.container.modules]]
 [modules.container.modules.links]
 style = "button"
-button_width = 186
+button_width = 152
 gap = 8
 [modules.container.modules.links.items]
-"All My Projects" = "https://github.com/ClemCa?tab=repositories"
-"My Portfolio" = "https://clementcatorc.com"
-"Visit ClemCastuff" = "https://clemcastuff.com"
-"Visit Nuv'ahe" = "https://nuvahe.com"
+"All Projects" = "https://github.com/ClemCa?tab=repositories"
+"Portfolio" = "https://clementcatorc.com"
+"ClemCastuff" = "https://clemcastuff.com"
+"Nuv'ahe" = "https://nuvahe.com"
 
 [[modules]]
-markdown = '''
-### Some projects
-'''
+markdown = "### Skills & Tools"
+
+[[modules]]
+[modules.skills]
+Interests = ["Tooling", "Library development", "Desktop customization", "Self-hosting", "Web development", "Game design"]
+Languages = ["C#", "TypeScript", "JavaScript", "Python", "Go", "C", "C++"]
+Tools = [".NET", "React", "Tailwind CSS", "Next.js", "Docker", "Git", "GitHub Actions"]
+"Other technologies" = { collapsed = true, items = ["VS Code", "OpenCode", "Bun", "Node.js", "ASP.NET", "PowerShell", "Unity", "Express"] }
+
+[[modules]]
+markdown = "### Selected Projects"
 
 [[modules]]
 [modules.projects]
@@ -40,10 +51,41 @@ repos = [
 ]
 
 [[modules]]
-[modules.activity]
+markdown = "### Recent Activity"
+
+[[modules]]
+recent = 3
+
+[[modules]]
+[modules.container]
+style = "divider"
+
+[[modules.container.modules]]
+markdown = "### Coding History"
+
+[[modules.container.modules]]
+[modules.container.modules.activity]
 break = 90
 width = "full"
 
+[[modules.container.modules]]
+[modules.container.modules.details]
+summary = "How I estimate coding time"
+markdown = '''
+I count 30 minutes to six hours for the first commit in a session, based on the size of the change and the tasks in its title. I count the time between commits until a gap exceeds 90 minutes. For longer gaps, I check whether the next change or my pace on nearby work in the same project suggests I kept working.
+
+These are estimates from commit history. [See how the calculation works.](https://github.com/ClemCa/ClemCa/blob/main/README.md#private-activity)
+'''
+
 [[modules]]
-spacing = "tight"
-markdown = "*I estimate 30 minutes to six hours for the first commit in each session based on its size and the tasks listed in its title. Gaps over 90 minutes start a new session unless the next commit or nearby work in the same project suggests I worked through the gap.*"
+[modules.container]
+align = "center"
+
+[[modules.container.modules]]
+markdown = "**Get in touch**"
+
+[[modules.container.modules]]
+[modules.container.modules.links]
+style = "button"
+[modules.container.modules.links.items]
+"Email me" = "mailto:contact@clementcatorc.com"

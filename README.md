@@ -10,9 +10,14 @@ the default branch. This README documents the builder.
 2. The builder reads `profile.toml`, fetches GitHub metadata and writes the profile README and light and dark SVGs to a separate `generated` worktree.
 3. Actions checks the image references and publishes the README and assets in one commit on `generated` if anything changed. Assets referenced by the previous README survive until the next refresh.
 
-GitHub runs schedules on the default branch. Every Monday at 06:17 UTC, the
-[workflow on `generated`](https://github.com/ClemCa/ClemCa/blob/generated/.github/workflows/cards.yml)
-dispatches the builder on `main`. To refresh manually, run `gh workflow run cards.yml --ref main`.
+The [workflow on `generated`](https://github.com/ClemCa/ClemCa/blob/generated/.github/workflows/cards.yml)
+runs the builder on `main` daily at 06:17 UTC. Mondays refresh the full profile.
+Other days refresh only recent activity, without rebuilding assets or using `ACTIVITY_TOKEN`.
+
+```sh
+gh workflow run cards.yml --ref main                      # Full profile
+gh workflow run cards.yml --ref main -f recent_only=true  # Recent activity only
+```
 
 ## Editing the profile
 
@@ -35,13 +40,25 @@ markdown = "*Session estimates start at 30 minutes and increase for larger commi
 | Module | Content |
 | --- | --- |
 | `markdown` | GitHub-flavored Markdown, including multiline strings |
+| `skills` | Named groups of themed badges, optionally collapsed |
 | `projects` | Repository cards with configurable columns, width and gap; `headlines` makes selected cards span the full width |
-| `links` | Text links or themed buttons with optional spacing |
+| `recent` | Latest public pushes and pull requests across 1–10 distinct repositories |
+| `links` | HTTP, HTTPS or `mailto:` links as text or themed buttons with optional spacing |
 | `container` | Nested modules with left, center or right alignment |
 | `details` | Collapsible Markdown with a summary |
 | `activity` | Monthly coding estimates; set the session break and optional width |
 
 `spacing` controls the gap before a module: `normal` starts a paragraph, `tight` inserts a line break and `inline` inserts a space. The `width` of projects and activity is either pixels or `full`, `half`, `third` or `quarter` of the available column. `gap` sets the horizontal space between elements in pixels; 0 in links keeps the default dot or space separator. In a projects grid, `headlines` lists repositories that take a full row and span every column. The activity `break` is the session cutoff in minutes.
+
+Full-width grids stack on screens up to 640 pixels wide.
+
+Badge groups follow the order in [profile.toml](profile.toml). Labels without icons use text alone.
+Icons come from [Devicon](https://github.com/devicons/devicon/tree/v2.18.0/icons)
+([MIT](modules/devicon/LICENSE)) and [Simple Icons](https://github.com/simple-icons/simple-icons/blob/bdb4f106a53f2468024038146b41b590200caa87/icons/opencode.svg) (OpenCode, CC0).
+
+`recent = 3` shows the latest push or authored PR per repository, including external PRs.
+[GitHub’s public feed](https://docs.github.com/en/rest/activity/events#list-public-events-for-a-user)
+covers up to 300 events from the past 30 days, so fewer than three repositories may appear.
 
 ## Local preview
 
@@ -55,7 +72,8 @@ python profile_builder.py ../ClemProfile-preview
 ```
 
 Open `README.preview.md` in a Markdown viewer that supports local images. Rerun
-the Python command after edits. The preview rewrites SVGs in the worktree, so
+the Python command after edits, or append `--recent-only` to refresh just the feed.
+The full preview rewrites SVGs in the worktree, so
 keep it dedicated to the builder. Only the publishing workflow needs `--publish`.
 
 ## Private activity

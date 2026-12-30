@@ -1,6 +1,11 @@
 name: Refresh profile
 on:
   workflow_dispatch:
+    inputs:
+      recent_only:
+        description: Refresh only the recent public contributions
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: [profile_builder.py, profile.toml, 'modules/**', .github/workflows/cards.yml]
@@ -28,7 +33,14 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch --depth=1 origin refs/heads/generated:refs/heads/generated
           git worktree add "$RUNNER_TEMP/generated" generated
-      - run: python3 profile_builder.py "$RUNNER_TEMP/generated" --publish
+      - name: Refresh recent public contributions
+        if: inputs.recent_only
+        run: python3 profile_builder.py "$RUNNER_TEMP/generated" --publish --recent-only
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Build the full profile
+        if: ${{ !inputs.recent_only }}
+        run: python3 profile_builder.py "$RUNNER_TEMP/generated" --publish
         env:
           GH_TOKEN: ${{ github.token }}
           ACTIVITY_TOKEN: ${{ secrets.ACTIVITY_TOKEN }}
