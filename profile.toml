@@ -47,6 +47,7 @@ repos = [
   "ClemWin",
   "Mouse-Drift",
   "FunTS",
+  "Bad-Apple-ClemTUI",
   "ClemToken-Highlighter"
 ]
 
